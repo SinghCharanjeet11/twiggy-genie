@@ -1,0 +1,150 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" font-family="Segoe UI, Inter, system-ui, -apple-system, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#475569"/>
+    </marker>
+    <style>
+      .title { font-size: 28px; font-weight: 700; fill: #0F172A; }
+      .subtitle { font-size: 15px; fill: #475569; }
+      .colhead { font-size: 12px; font-weight: 700; letter-spacing: 1.5px; fill: #64748B; }
+      .h { font-size: 16px; font-weight: 700; fill: #0F172A; }
+      .route { font-size: 15px; font-weight: 700; font-family: Consolas, 'Cascadia Mono', monospace; fill: #1D4ED8; }
+      .s { font-size: 13px; fill: #475569; }
+      .tiny { font-size: 12px; fill: #64748B; }
+      .chip { font-size: 12.5px; fill: #78350F; font-weight: 600; }
+      .line { fill: none; stroke: #475569; stroke-width: 1.6; marker-end: url(#arrow); }
+      .lbl { font-size: 11.5px; fill: #334155; font-weight: 600; }
+    </style>
+  </defs>
+
+  <rect width="1600" height="900" fill="#F8FAFC"/>
+
+  <!-- Title -->
+  <text x="40" y="58" class="title">Twiggy Genie · system architecture</text>
+  <text x="40" y="88" class="subtitle">One Next.js deployment on Vercel. Every ordering rule is enforced in the domain layer, below both the MCP server and Genie.</text>
+
+  <!-- Column headers -->
+  <text x="40" y="222" class="colhead">CLIENTS</text>
+  <text x="1290" y="222" class="colhead">EXTERNAL SERVICES</text>
+
+  <!-- App container -->
+  <rect x="320" y="150" width="930" height="690" rx="20" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="6 5"/>
+  <text x="345" y="180" class="h">Next.js app on Vercel</text>
+  <text x="512" y="180" class="s">· one deployment</text>
+
+  <!-- Core frame -->
+  <rect x="670" y="210" width="555" height="590" rx="16" fill="#F1F5F9"/>
+  <text x="692" y="238" class="colhead">CORE · PLAIN TYPESCRIPT, NO FRAMEWORK IMPORTS</text>
+
+  <!-- Clients -->
+  <rect x="40" y="240" width="250" height="105" rx="12" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.5"/>
+  <text x="60" y="275" class="h">Genie web app</text>
+  <text x="60" y="298" class="s">Browser: chat, tool trace,</text>
+  <text x="60" y="317" class="s">live cart panel, voice</text>
+
+  <rect x="40" y="390" width="250" height="105" rx="12" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.5"/>
+  <text x="60" y="425" class="h">External assistants</text>
+  <text x="60" y="448" class="s">Claude Desktop · Cursor ·</text>
+  <text x="60" y="467" class="s">MCP Inspector · grader tests</text>
+
+  <!-- Note -->
+  <rect x="40" y="650" width="250" height="150" rx="12" fill="#FFFBEB" stroke="#FCD34D" stroke-width="1"/>
+  <text x="58" y="680" class="chip">Why it is safe</text>
+  <text x="58" y="704" class="tiny">Diet, allergens, the ₹2,000 check</text>
+  <text x="58" y="722" class="tiny">and the confirmation id live in the</text>
+  <text x="58" y="740" class="tiny">domain layer. MCP clients and the</text>
+  <text x="58" y="758" class="tiny">Genie agent both pass through it,</text>
+  <text x="58" y="776" class="tiny">so neither can skip a check.</text>
+
+  <!-- Entry points -->
+  <rect x="360" y="240" width="270" height="105" rx="12" fill="#EFF6FF" stroke="#3B82F6" stroke-width="1.5"/>
+  <text x="380" y="273" class="route">/api/chat</text>
+  <text x="380" y="298" class="h">Genie agent</text>
+  <text x="380" y="320" class="s">AI SDK · turn guard · streaming</text>
+
+  <rect x="360" y="390" width="270" height="105" rx="12" fill="#EFF6FF" stroke="#3B82F6" stroke-width="1.5"/>
+  <text x="380" y="423" class="route">/mcp</text>
+  <text x="380" y="448" class="h">MCP server</text>
+  <text x="380" y="470" class="s">SDK v2 · stateless HTTP · bearer auth</text>
+
+  <rect x="360" y="540" width="270" height="105" rx="12" fill="#EFF6FF" stroke="#3B82F6" stroke-width="1.5"/>
+  <text x="380" y="573" class="route">/api/*</text>
+  <text x="380" y="598" class="h">REST routes</text>
+  <text x="380" y="620" class="s">auth · profile · eval/token · SSE · voice</text>
+
+  <!-- Core layers -->
+  <rect x="695" y="252" width="505" height="90" rx="12" fill="#EEF2FF" stroke="#6366F1" stroke-width="1.5"/>
+  <text x="717" y="284" class="h">Tool registry</text>
+  <text x="717" y="307" class="s">10 tools with Zod input and output schemas.</text>
+  <text x="717" y="326" class="s">Defined once, exposed through MCP and through Genie.</text>
+
+  <rect x="695" y="372" width="505" height="90" rx="12" fill="#ECFEFF" stroke="#0891B2" stroke-width="1.5"/>
+  <text x="717" y="404" class="h">Services</text>
+  <text x="717" y="427" class="s">catalog · cart · checkout · orders · auth · tokens</text>
+  <text x="717" y="446" class="s">Business flows; call the domain rules, then the repositories.</text>
+
+  <rect x="695" y="492" width="505" height="150" rx="12" fill="#FFFBEB" stroke="#D97706" stroke-width="2.2"/>
+  <text x="717" y="524" class="h">Domain rules</text>
+  <text x="830" y="524" class="s">pure functions, no I/O, fully unit tested</text>
+  <g>
+    <rect x="717" y="542" width="150" height="30" rx="15" fill="#FEF3C7"/>
+    <text x="792" y="562" text-anchor="middle" class="chip">diet + allergens</text>
+    <rect x="877" y="542" width="150" height="30" rx="15" fill="#FEF3C7"/>
+    <text x="952" y="562" text-anchor="middle" class="chip">confirmation id</text>
+    <rect x="1037" y="542" width="145" height="30" rx="15" fill="#FEF3C7"/>
+    <text x="1109" y="562" text-anchor="middle" class="chip">₹2,000 check</text>
+    <rect x="717" y="584" width="150" height="30" rx="15" fill="#FEF3C7"/>
+    <text x="792" y="604" text-anchor="middle" class="chip">order lifecycle</text>
+    <rect x="877" y="584" width="150" height="30" rx="15" fill="#FEF3C7"/>
+    <text x="952" y="604" text-anchor="middle" class="chip">delivery ETA</text>
+    <rect x="1037" y="584" width="145" height="30" rx="15" fill="#FEF3C7"/>
+    <text x="1109" y="604" text-anchor="middle" class="chip">injection filter</text>
+  </g>
+
+  <rect x="695" y="672" width="505" height="100" rx="12" fill="#F8FAFC" stroke="#64748B" stroke-width="1.5"/>
+  <text x="717" y="705" class="h">Repositories</text>
+  <text x="717" y="728" class="s">Drizzle queries. Every query on user data takes a userId,</text>
+  <text x="717" y="747" class="s">so one user can never read another user's cart or order.</text>
+
+  <!-- External services -->
+  <rect x="1290" y="240" width="270" height="105" rx="12" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.5"/>
+  <text x="1310" y="273" class="h">LLM providers</text>
+  <text x="1310" y="296" class="s">Gemini 3.8 Flash (primary)</text>
+  <text x="1310" y="316" class="s">Groq → OpenRouter on 429 / 5xx</text>
+
+  <rect x="1290" y="420" width="270" height="105" rx="12" fill="#FFF7ED" stroke="#EA580C" stroke-width="1.5"/>
+  <text x="1310" y="453" class="h">Sarvam</text>
+  <text x="1310" y="476" class="s">speech-to-text · text-to-speech</text>
+  <text x="1310" y="496" class="s">browser speech as fallback</text>
+
+  <rect x="1290" y="672" width="270" height="100" rx="12" fill="#ECFDF5" stroke="#059669" stroke-width="1.5"/>
+  <text x="1310" y="705" class="h">Neon Postgres</text>
+  <text x="1310" y="728" class="s">users · carts · previews · orders</text>
+  <text x="1310" y="747" class="s">restaurants · dishes · tool log</text>
+
+  <!-- Client → entry -->
+  <path class="line" d="M290,292 L358,292"/>
+  <text x="296" y="284" class="lbl">cookie</text>
+  <path class="line" d="M290,442 L358,442"/>
+  <text x="296" y="434" class="lbl">bearer</text>
+  <path class="line" d="M40,320 L22,320 L22,592 L358,592"/>
+  <text x="250" y="584" class="lbl">cookie</text>
+
+  <!-- Entry → core -->
+  <path class="line" d="M630,292 L693,292"/>
+  <path class="line" d="M630,442 L650,442 L650,320 L693,320"/>
+  <path class="line" d="M630,592 L660,592 L660,430 L693,430"/>
+
+  <!-- Core layers -->
+  <path class="line" d="M947,342 L947,370"/>
+  <path class="line" d="M947,462 L947,490"/>
+  <path class="line" d="M947,642 L947,670"/>
+
+  <!-- To external services -->
+  <path class="line" d="M495,240 L495,197 L1265,197 L1265,292 L1288,292"/>
+  <text x="1040" y="190" class="lbl">tool-calling LLM, streamed</text>
+  <path class="line" d="M495,645 L495,818 L1265,818 L1265,472 L1288,472"/>
+  <text x="1040" y="811" class="lbl">voice in / voice out</text>
+  <path class="line" d="M1200,722 L1288,722"/>
+  <text x="1212" y="714" class="lbl">SQL</text>
+</svg>
