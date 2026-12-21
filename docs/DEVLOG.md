@@ -46,6 +46,12 @@ Found while profiling the dataset against the 40 intents, before writing code:
 - **Reproduced:** deleted `.next` locally, and `tsc --noEmit` failed the same way.
 - **Fix:** `typecheck` is now `next typegen && tsc --noEmit`, the form the Next.js CLI docs recommend for CI.
 
+### Neon database set up and verified
+
+- Ran migrations and the seed against Neon (Singapore, pooled connection). `npm run db:check` confirms 120 restaurants, 3,000 dishes, 9 closed, 8 sanitised descriptions, `pg_trgm` 1.6, and fuzzy search returning the biryani variants.
+- **SSL warning from `pg`:** `sslmode=require` is currently treated as `verify-full`, but the next major version of `pg` will downgrade it to plain libpq `require`, which skips certificate verification. → The connection string now says `sslmode=verify-full`, so the strict check doesn't silently weaken on a future upgrade. `.env.example` is updated to match.
+- A quick inline `tsx -e` check stalled because top-level `await` isn't supported in that mode. → It's now a proper script, `scripts/db-check.ts`, which also stays useful after each deploy.
+
 ### Checking that the tests can actually fail
 
 - All 75 domain tests passed on the first run, which on its own proves nothing. Two rules were broken on purpose: the expiry check (`>=` changed to `>`) and the cancel window (allowed cancelling up to DELIVERED). Both made their tests go red. After restoring the code, everything was green again.
