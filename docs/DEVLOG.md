@@ -4,6 +4,42 @@ Issues found during the build: where each one showed up, what caused it, and wha
 
 ---
 
+## Day 2 · Wed 23 Dec: commerce core and the MCP server
+
+Built: catalogue, cart and order services; a single tool registry (11 tools, strict input schemas, output schemas checked against the service types at compile time); `/mcp` on the MCP SDK v2; `POST /api/eval/token`; per-IP and per-user rate limits; the tool-call audit log; and `npm run smoke`, which drives a running server through `/api/eval/token` and `/mcp` the way an evaluator would.
+
+### 1. The concurrency test couldn't actually fail
+
+- **Where:** mutation check on the new ordering tests. Removing the preview row lock and the "already used" guard still left the "one confirmation, one order" test green. Two other mutations were caught: dropping the diet filter in search and dropping the closed-restaurant check.
+- **Cause:** the test database (PGlite) has a single connection, so its transactions run one after another and never overlap. The test checks the outcome but can't exercise the locking.
+- **Fix:** the real race moved to `npm run smoke`, which runs against Neon. Five concurrent `place_order` calls with one confirmation id gave **1 order placed, 4 refused**. The PGlite test stays as a fast functional check, with this limit noted.
+
+### 2. Search tightening could drop a stricter diet from earlier in the conversation
+
+- **Where:** review of `search_restaurants` before testing.
+- **Cause:** the first version reloaded the profile with `input.diet ?? conversationDiet`. A looser per-request diet ("nonveg") would replace a stricter one stated earlier ("I'm vegetarian today").
+- **Fix:** tighten the already-tightened customer in memory with `tighten()`, which only ever keeps the stricter rule. It also saves a query.
+
+### 3. Tool calls took ~1 s locally
+
+- **Where:** the first smoke run against Neon: 450–1,400 ms per tool call.
+- **Cause:** distance, not code. One `select 1` from this machine to Neon (Singapore) takes 71 ms, and `add_to_cart` makes about 15 round trips (auth, rate limit, profile, the cart transaction, the cart view, audit).
+- **Fix:** `vercel.json` pins functions to `sin1`, next to the database. The deployed latency will be measured before any query is optimised.
+
+### Smaller fixes
+
+- The MCP SDK wouldn't accept a loop over 11 differently-typed tools. Declaring `run` with method syntax makes every concrete tool assignable to the base `ToolDefinition`, with no casts.
+- Removed the `tx as unknown as Db` casts: repositories now take `Conn = Db | Tx`.
+- `responseMode: "json"` logged an SDK warning on every cold start. The default mode already answers in plain JSON when a tool sends no notifications, so the option was removed.
+
+### Verified
+
+- 143 tests: 23 for ordering, 8 for MCP over the SDK client, 2 for the rate limiter, the rest from Day 1.
+- `next build` passes.
+- Smoke test against Neon: happy path, 8 traps, cross-user isolation, the race and cancellation, all as expected.
+
+---
+
 ## Day 1 validation · Tue 22 Dec
 
 Day 1 was validated three ways before Day 2 started: a fresh clone running the same steps as CI, every endpoint exercised against the live Neon database, and a security review of the auth code. Three real problems turned up.
