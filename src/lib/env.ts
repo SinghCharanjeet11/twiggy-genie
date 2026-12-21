@@ -24,6 +24,15 @@ export type Env = z.infer<typeof schema>;
 
 let cached: Env | undefined;
 
+/**
+ * Names of the variables that are missing or invalid, never their values. Safe to
+ * expose in a health check, so a misconfigured deploy says what's wrong.
+ */
+export function envProblems(): string[] {
+  const parsed = schema.safeParse(process.env);
+  return parsed.success ? [] : [...new Set(parsed.error.issues.map((i) => i.path.join(".")))];
+}
+
 export function env(): Env {
   if (cached) return cached;
   const parsed = schema.safeParse(process.env);

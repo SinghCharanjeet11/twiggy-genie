@@ -16,6 +16,8 @@ import { SESSION_COOKIE, sessionCookieOptions, signSession } from "@/lib/session
 
 export async function POST(req: NextRequest) {
   try {
+    // Read config first: a misconfigured deploy must fail before anything is written.
+    const { SESSION_SECRET } = env();
     assertSameOrigin(req);
     await enforce(getDb(), RATE_RULES.login, clientIp(req));
     const input = await readJson(req, loginInput);
@@ -24,7 +26,7 @@ export async function POST(req: NextRequest) {
     const res = NextResponse.json({ user });
     res.cookies.set(
       SESSION_COOKIE,
-      await signSession(user.id, env().SESSION_SECRET),
+      await signSession(user.id, SESSION_SECRET),
       sessionCookieOptions(req.nextUrl.protocol === "https:"),
     );
     return res;
