@@ -23,9 +23,9 @@ async function evalToken(body: object): Promise<string> {
     body: JSON.stringify(body),
   });
   assert.equal(res.status, 200, `eval token: HTTP ${res.status} ${await res.clone().text()}`);
-  const json = (await res.json()) as { token?: string };
-  assert.ok(json.token?.startsWith("tg_live_"), "eval token: no token in response");
-  return json.token;
+  const { token } = (await res.json()) as { token?: unknown };
+  assert.ok(typeof token === "string" && token.startsWith("tg_live_"), "eval token: no token");
+  return token;
 }
 
 async function connect(token: string): Promise<Client> {

@@ -21,7 +21,8 @@ The design is in [docs/SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md). The issue log i
 | Domain rules (diet, allergens, ETA, lifecycle, confirmation, injection filter) | Done, unit tested        |
 | Database schema, migrations, idempotent seed                                   | Done, integration tested |
 | Sign up, log in, profile, API tokens                                           | Done                     |
-| Commerce API and MCP server                                                    | Next                     |
+| Catalogue, cart, orders, lifecycle; 11 MCP tools at `/mcp`; eval token         | Done, tested end to end  |
+| Deploy                                                                         | Next                     |
 | Genie agent and UI                                                             | Planned                  |
 | Evals                                                                          | Planned                  |
 
@@ -38,7 +39,20 @@ npm run dev
 ## Checks
 
 ```bash
-npm test            # unit and integration tests (in-process Postgres, no Docker needed)
-npm run typecheck
-npm run lint
+npm run check       # lint, format, types and tests: exactly what CI runs
+npm run smoke       # end to end against a running server (default http://localhost:3000)
+git config core.hooksPath .githooks   # once per clone: runs `npm run check` before each commit
 ```
+
+Tests run against in-process Postgres (PGlite), so no Docker is needed.
+
+## Use it from an MCP client
+
+```bash
+curl -s -X POST http://localhost:3000/api/eval/token \
+  -H 'content-type: application/json' \
+  -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
+# → {"token":"tg_live_..."}
+```
+
+Point the client at `http://localhost:3000/mcp` (Streamable HTTP) with the header `Authorization: Bearer <token>`. For example, with MCP Inspector: `npx @modelcontextprotocol/inspector`, then choose transport "Streamable HTTP" and add the header.

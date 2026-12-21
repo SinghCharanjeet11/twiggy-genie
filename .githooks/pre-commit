@@ -1,0 +1,4 @@
+#!/bin/sh
+# Same checks as CI. A commit that would fail CI fails here instead.
+# Enable once per clone: git config core.hooksPath .githooks
+npm run --silent check

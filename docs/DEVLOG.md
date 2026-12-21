@@ -26,6 +26,12 @@ Built: catalogue, cart and order services; a single tool registry (11 tools, str
 - **Cause:** distance, not code. One `select 1` from this machine to Neon (Singapore) takes 71 ms, and `add_to_cart` makes about 15 round trips (auth, rate limit, profile, the cart transaction, the cart view, audit).
 - **Fix:** `vercel.json` pins functions to `sin1`, next to the database. The deployed latency will be measured before any query is optimised.
 
+### 4. A failing check was committed and pushed anyway (repeat of a Day 1 issue)
+
+- **Where:** commit `d785bd9`. `npm run check` reported `scripts/mcp-smoke.ts: Type 'string | undefined' is not assignable to type 'string'`, but the commit went through.
+- **Cause:** the check ran as `npm run check | grep ... && git commit`. A pipeline's exit status is the last command's (`grep`), so the failing check didn't stop the chain. The Day 1 fix (always run `npm run check`) relied on the result being read, and here it wasn't.
+- **Fix:** narrowed the token type in the smoke script. Added `.githooks/pre-commit`, which runs `npm run check` and blocks the commit on failure, enabled with `git config core.hooksPath .githooks` (noted in the README). It's a guard that no longer depends on anyone remembering.
+
 ### Smaller fixes
 
 - The MCP SDK wouldn't accept a loop over 11 differently-typed tools. Declaring `run` with method syntax makes every concrete tool assignable to the base `ToolDefinition`, with no casts.
