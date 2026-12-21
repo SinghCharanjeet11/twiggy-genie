@@ -39,6 +39,13 @@ Found while profiling the dataset against the 40 intents, before writing code:
 - **Where:** generating the first migration.
 - **Fix:** `src/db/schema.ts` uses relative imports. Everything else keeps `@/`.
 
+### First CI run failed the type check
+
+- **Where:** GitHub Actions, `npm run typecheck`: `Cannot find name 'LayoutProps'` in `src/app/layout.tsx`.
+- **Cause:** `LayoutProps` is a global type that Next.js generates into `.next/types`. It existed locally because a build had already run. A fresh CI checkout has no `.next`.
+- **Reproduced:** deleted `.next` locally, and `tsc --noEmit` failed the same way.
+- **Fix:** `typecheck` is now `next typegen && tsc --noEmit`, the form the Next.js CLI docs recommend for CI.
+
 ### Checking that the tests can actually fail
 
 - All 75 domain tests passed on the first run, which on its own proves nothing. Two rules were broken on purpose: the expiry check (`>=` changed to `>`) and the cancel window (allowed cancelling up to DELIVERED). Both made their tests go red. After restoring the code, everything was green again.
