@@ -11,11 +11,15 @@ import * as schema from "./schema";
  */
 export type Db = PgDatabase<PgQueryResultHKT, typeof schema>;
 
+/** A transaction handle. Repositories accept `Conn` so they work inside or outside one. */
+export type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
+export type Conn = Db | Tx;
+
 /**
  * Raw SQL rows. `Db` is driver-agnostic, so `execute()` has no typed result shape;
  * both drivers we use (node-postgres and PGlite) return `{ rows }`.
  */
-export async function queryRows<T>(db: Db, query: SQL): Promise<T[]> {
+export async function queryRows<T>(db: Conn, query: SQL): Promise<T[]> {
   const result = (await db.execute(query)) as unknown as { rows: T[] };
   return result.rows;
 }
