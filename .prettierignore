@@ -1,0 +1,8 @@
+.next
+node_modules
+data
+drizzle
+package-lock.json
+.playwright-mcp
+docs/architecture.svg
+AGENTS.md
