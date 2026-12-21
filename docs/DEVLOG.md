@@ -4,6 +4,43 @@ Issues found during the build: where each one showed up, what caused it, and wha
 
 ---
 
+## Day 1 validation · Tue 22 Dec
+
+Day 1 was validated three ways before Day 2 started: a fresh clone running the same steps as CI, every endpoint exercised against the live Neon database, and a security review of the auth code. Three real problems turned up.
+
+### 1. The last push broke CI (type error in `scripts/db-check.ts`)
+
+- **Where:** the fresh-clone run, and CI on commit `7b36911`: `Object is of type 'unknown'`. It also broke `next build`, which type-checks every file.
+- **Cause:** `Db` is deliberately driver-agnostic (Neon in production, PGlite in tests), so a raw `execute()` has no typed result. The script ran fine locally because `tsx` doesn't type-check, and only `eslint` had been run on it before committing.
+- **Fix:** a small `queryRows<T>()` helper in `src/db/client.ts` that both drivers satisfy.
+- **Process fix:** `npm run check` runs lint, format, type check and tests in one go, exactly like CI, and it now runs before every commit.
+
+### 2. Updating one profile field silently wiped the others
+
+- **Where:** the live endpoint check. Sending `{diet, allergens, city}` to `PUT /api/me` reset `default_budget` from 500 to `null` and reset a custom address to the city centre.
+- **Cause:** the update replaced the whole profile, so every field that wasn't sent was overwritten with a default. Genie will update one field at a time ("I'm allergic to soy now"), so this would have quietly erased user data.
+- **Fix:** `PATCH /api/me` takes a partial body. Only the fields sent change. `defaultBudget: null` clears the budget explicitly. A city change re-points the delivery location and resets the address unless a new one comes with it. An empty body is a 400. `PUT` now returns 405.
+- **Regression tests:** 3 new integration tests. Putting the old behaviour back makes all 3 fail.
+
+### 3. Database errors could have written password hashes to the logs
+
+- **Where:** security review of the auth code.
+- **Cause:** Drizzle's `DrizzleQueryError` puts the bound parameters into its message and stack (`params: email,$argon2id$...`). The logger redacted keys like `password` but logged error messages verbatim, so a failed signup insert would have logged the email and password hash.
+- **Fix:** the logger strips everything after `params:` from error messages and stacks, follows `cause` chains, and keeps only `name`, `message`, `code` and `stack`. It never keeps driver fields like `detail`, which contain row values.
+- **Test:** a Drizzle-shaped error with an email and hash. Putting the old logger back makes it fail.
+
+### Live endpoint check (all passed after the fixes)
+
+Health (shallow and deep: database reached in about 500 ms), 401 without a session, sign up (201, httpOnly cookie, `Peanuts` → `peanut`, `sesame` reported as unrecognised, `bangalore` → `Bengaluru`), duplicate email 409, wrong password 401, log in 200, partial profile update 200, cross-origin update 403, malformed JSON 400, unknown city 400 with a readable message, forged session cookie 401, log out followed by 401. The 2 test accounts created by the check were deleted from Neon afterwards.
+
+### Known gaps carried into Day 2
+
+- No rate limiting on log in, sign up or `/api/eval/token` yet. It's the first Day 2 task.
+- Eval users are flagged but not yet pruned after 7 days.
+- Sign up returns `EMAIL_TAKEN`, which reveals whether an email is registered. This is accepted for now, as most consumer apps do the same, and rate limiting limits the impact.
+
+---
+
 ## Day 1 · Tue 22 Dec
 
 ### Dataset findings that shaped the design
