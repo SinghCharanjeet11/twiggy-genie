@@ -8,7 +8,7 @@ import {
   resolveApiToken,
   revokeApiToken,
 } from "@/core/services/tokens";
-import { evalTokenInput, signupInput } from "@/core/validation";
+import { evalTokenInput, profileUpdateInput, signupInput } from "@/core/validation";
 import type { Db } from "@/db/client";
 import { createTestDb } from "../helpers/test-db";
 
@@ -69,20 +69,41 @@ describe("sign up and log in", () => {
     );
   });
 
-  it("updates the profile", async () => {
+  it("updates only the fields sent and keeps the rest (regression: budget was wiped)", async () => {
     const user = await logIn(db, { email: asha.email, password: asha.password });
-    const row = await updateProfile(db, user.id, {
-      diet: "jain",
-      allergens: ["peanut", "dairy"],
-      city: "Pune",
-      defaultBudget: 400,
-    });
+    await updateProfile(db, user.id, { defaultBudget: 500, addressLine: "12 MG Road" });
+
+    const row = await updateProfile(db, user.id, { allergens: ["peanut", "dairy"] });
     expect(row).toMatchObject({
-      diet: "jain",
+      diet: "veg",
       allergens: ["peanut", "dairy"],
-      city: "Pune",
-      defaultBudget: 400,
+      city: "Bengaluru",
+      addressLine: "12 MG Road",
+      defaultBudget: 500,
     });
+  });
+
+  it("moving city re-points the location and resets the address unless one is given", async () => {
+    const user = await logIn(db, { email: asha.email, password: asha.password });
+    const moved = await updateProfile(db, user.id, { city: "Pune" });
+    expect(moved).toMatchObject({ city: "Pune", addressLine: "Pune city centre", lat: 18.5116 });
+    expect(moved.defaultBudget).toBe(500);
+
+    const withAddress = await updateProfile(db, user.id, {
+      city: "Delhi",
+      addressLine: "4 Janpath",
+    });
+    expect(withAddress).toMatchObject({ city: "Delhi", addressLine: "4 Janpath", lat: 28.6225 });
+  });
+
+  it("clears the budget only when null is sent explicitly", async () => {
+    const user = await logIn(db, { email: asha.email, password: asha.password });
+    expect((await updateProfile(db, user.id, { diet: "jain" })).defaultBudget).toBe(500);
+    expect((await updateProfile(db, user.id, { defaultBudget: null })).defaultBudget).toBeNull();
+  });
+
+  it("rejects an empty update", () => {
+    expect(profileUpdateInput.safeParse({}).success).toBe(false);
   });
 });
 

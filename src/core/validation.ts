@@ -25,12 +25,10 @@ export const cityField = z
     return city;
   });
 
+const allergenTerms = z.array(z.string().trim().max(40)).max(20);
+
 /** Accepts dataset codes or everyday words ("peanuts", "prawns"); unknown words are kept aside, not dropped silently. */
-export const allergensField = z
-  .array(z.string().trim().max(40))
-  .max(20)
-  .default([])
-  .transform((terms) => parseAllergens(terms));
+export const allergensField = allergenTerms.default([]).transform((terms) => parseAllergens(terms));
 
 export const dietField = z.enum(DIETS);
 
@@ -51,6 +49,22 @@ export const profileInput = z.object({
   defaultBudget: budgetField.nullable().optional(),
 });
 export type ProfileInput = z.output<typeof profileInput>;
+
+/**
+ * Partial update: only the fields sent are changed. A field left out keeps its value;
+ * `defaultBudget: null` clears the budget explicitly.
+ */
+export const profileUpdateInput = z
+  .object({
+    diet: dietField.optional(),
+    allergens: allergenTerms.transform((terms) => parseAllergens(terms)).optional(),
+    city: cityField.optional(),
+    addressLine: z.string().trim().min(3).max(200).optional(),
+    defaultBudget: budgetField.nullable().optional(),
+  })
+  .refine((v) => Object.values(v).some((x) => x !== undefined), {
+    message: "Send at least one field to change.",
+  });
 
 export const signupInput = z.object({
   name: z.string().trim().min(1).max(80),

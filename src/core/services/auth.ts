@@ -122,8 +122,37 @@ export async function createEvalUser(
   return { user: toPublic(user), token };
 }
 
-export async function updateProfile(db: Db, userId: string, profile: ProfileFields) {
-  const row = await usersRepo.updateProfile(db, userId, profileRow(profile));
+export interface ProfileChanges {
+  diet?: Diet;
+  allergens?: Allergen[];
+  city?: City;
+  addressLine?: string;
+  defaultBudget?: number | null;
+}
+
+/**
+ * Changes only what is passed. Moving city re-points the delivery location, and the
+ * address resets to the new city's centre unless a new address comes with it.
+ */
+export async function updateProfile(db: Db, userId: string, changes: ProfileChanges) {
+  const current = await usersRepo.getProfile(db, userId);
+  if (!current) throw new DomainError("UNAUTHORIZED", "No profile for this account.");
+
+  const next: Partial<usersRepo.NewProfile> = {};
+  if (changes.diet !== undefined) next.diet = changes.diet;
+  if (changes.allergens !== undefined) next.allergens = changes.allergens;
+  if (changes.defaultBudget !== undefined) next.defaultBudget = changes.defaultBudget;
+  if (changes.addressLine !== undefined) next.addressLine = changes.addressLine;
+
+  if (changes.city !== undefined && changes.city !== current.city) {
+    const centre = CITY_CENTRES[changes.city];
+    next.city = changes.city;
+    next.lat = centre.lat;
+    next.lng = centre.lng;
+    next.addressLine = changes.addressLine ?? `${changes.city} city centre`;
+  }
+
+  const row = await usersRepo.updateProfile(db, userId, next);
   if (!row) throw new DomainError("UNAUTHORIZED", "No profile for this account.");
   return row;
 }
