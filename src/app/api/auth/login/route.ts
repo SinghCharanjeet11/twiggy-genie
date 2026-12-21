@@ -3,12 +3,21 @@ import { logIn } from "@/core/services/auth";
 import { loginInput } from "@/core/validation";
 import { getDb } from "@/db/client";
 import { env } from "@/lib/env";
-import { assertSameOrigin, errorResponse, readJson } from "@/lib/http";
+import { isDomainError } from "@/core/errors";
+import { enforce, RATE_RULES } from "@/core/services/rate-limit";
+import {
+  assertSameOrigin,
+  clientIp,
+  errorResponse,
+  rateLimitedResponse,
+  readJson,
+} from "@/lib/http";
 import { SESSION_COOKIE, sessionCookieOptions, signSession } from "@/lib/session";
 
 export async function POST(req: NextRequest) {
   try {
     assertSameOrigin(req);
+    await enforce(getDb(), RATE_RULES.login, clientIp(req));
     const input = await readJson(req, loginInput);
     const user = await logIn(getDb(), input);
 
@@ -20,6 +29,7 @@ export async function POST(req: NextRequest) {
     );
     return res;
   } catch (err) {
+    if (isDomainError(err) && err.code === "RATE_LIMITED") return rateLimitedResponse(err);
     return errorResponse(err);
   }
 }

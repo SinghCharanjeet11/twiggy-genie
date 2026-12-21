@@ -62,3 +62,22 @@ export async function requireSessionUser(req: NextRequest): Promise<string> {
   if (!userId) throw new DomainError("UNAUTHORIZED", "Please log in.");
   return userId;
 }
+
+/**
+ * The caller's IP, for rate limiting. On Vercel `x-real-ip` is set by the platform;
+ * the first `x-forwarded-for` hop is the fallback for local runs.
+ */
+export function clientIp(req: Request): string {
+  return (
+    req.headers.get("x-real-ip") ??
+    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
+    "unknown"
+  );
+}
+
+export function rateLimitedResponse(err: DomainError): NextResponse {
+  const res = errorResponse(err);
+  const retry = err.details?.retry_after_seconds;
+  if (typeof retry === "number") res.headers.set("Retry-After", String(retry));
+  return res;
+}
