@@ -44,6 +44,21 @@ Built: catalogue, cart and order services; a single tool registry (11 tools, str
 - `next build` passes.
 - Smoke test against Neon: happy path, 8 traps, cross-user isolation, the race and cancellation, all as expected.
 
+### 5. First deploy: `/mcp` answered every request with "Internal server error"
+
+- **Where:** the first smoke run against `https://twiggy-genie-five-delta.vercel.app`. Health and `POST /api/eval/token` worked, but `initialize` and `tools/list` returned HTTP 500 with JSON-RPC `-32603`. A test sign-up also returned 500, _after_ the account had been created.
+- **Cause:** `APP_URL` in Vercel wasn't a valid URL. `env()` validates every variable at once and throws if any is wrong. Only the code paths that call `env()` failed: the MCP server factory (through `serviceConfig()`) and sign-up/log-in (for `SESSION_SECRET`). Health and the eval token don't call it. The MCP SDK hides factory errors behind the generic `-32603`, so the response gave no hint.
+- **Fix:**
+  - `/api/health?deep=1` now reports `config: "invalid"` with the names of the bad variables (never their values), and returns 503. That pointed straight at `APP_URL`, which was corrected in Vercel and redeployed.
+  - Sign-up and log-in now read their config before writing anything, so a bad config can no longer leave a half-created account. The probe account was deleted from Neon.
+  - 2 new tests for the env report.
+
+### Deployed and verified (Vercel, `sin1`)
+
+- `/api/health?deep=1` → `{"status":"ok","database":"ok","config":"ok"}`. CI is green.
+- Full smoke test against production: happy path, all 8 traps refused with the right codes, isolation, race (**1 placed, 4 refused**), cancel.
+- Warm tool calls take **127–357 ms**, compared with 450–1,400 ms from a local machine. Pinning to `sin1` was the right fix, and no query needs optimising yet. The race's `add_to_cart` and `preview_order` took 630 ms and 1,012 ms, probably a fresh function instance warming up. That's not confirmed; to revisit if it shows up in the evals.
+
 ---
 
 ## Day 1 validation · Tue 22 Dec

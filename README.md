@@ -2,6 +2,8 @@
 
 Order food from Twiggy by just saying what you want, in Twiggy's own chat or from any MCP-capable assistant (Claude Desktop, Cursor, MCP Inspector).
 
+Live: **https://twiggy-genie-five-delta.vercel.app** (MCP endpoint: `/mcp`)
+
 Three pieces, one deployment:
 
 - **Commerce API:** restaurants, menus, carts and orders, seeded from the India AI Open dataset, with an order-status simulator.
@@ -22,7 +24,7 @@ The design is in [docs/SYSTEM_DESIGN.md](docs/SYSTEM_DESIGN.md). The issue log i
 | Database schema, migrations, idempotent seed                                   | Done, integration tested |
 | Sign up, log in, profile, API tokens                                           | Done                     |
 | Catalogue, cart, orders, lifecycle; 11 MCP tools at `/mcp`; eval token         | Done, tested end to end  |
-| Deploy                                                                         | Next                     |
+| Deploy (Vercel `sin1`, Neon Singapore)                                         | Done, smoke tested live  |
 | Genie agent and UI                                                             | Planned                  |
 | Evals                                                                          | Planned                  |
 
