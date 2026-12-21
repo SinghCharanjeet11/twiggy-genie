@@ -1,3 +1,4 @@
+import type { SQL } from "drizzle-orm";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
@@ -9,6 +10,15 @@ import * as schema from "./schema";
  * exercised against real SQL in tests, not a mock.
  */
 export type Db = PgDatabase<PgQueryResultHKT, typeof schema>;
+
+/**
+ * Raw SQL rows. `Db` is driver-agnostic, so `execute()` has no typed result shape;
+ * both drivers we use (node-postgres and PGlite) return `{ rows }`.
+ */
+export async function queryRows<T>(db: Db, query: SQL): Promise<T[]> {
+  const result = (await db.execute(query)) as unknown as { rows: T[] };
+  return result.rows;
+}
 
 export function createDb(connectionString: string): { db: Db; close: () => Promise<void> } {
   const pool = new Pool({

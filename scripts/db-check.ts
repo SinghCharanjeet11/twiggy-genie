@@ -1,6 +1,6 @@
 import "dotenv/config";
 import { sql } from "drizzle-orm";
-import { createDb } from "../src/db/client";
+import { createDb, queryRows } from "../src/db/client";
 
 /**
  * Sanity check for a deployed database: run after migrate + seed.
@@ -12,7 +12,7 @@ async function main() {
   const { db, close } = createDb(url);
 
   try {
-    const one = async <T>(query: ReturnType<typeof sql>) => (await db.execute(query)).rows[0] as T;
+    const one = async <T>(query: ReturnType<typeof sql>) => (await queryRows<T>(db, query))[0] as T;
 
     const counts = await one<{ r: number; d: number; closed: number; sanitised: number }>(sql`
       select (select count(*)::int from restaurants) as r,
