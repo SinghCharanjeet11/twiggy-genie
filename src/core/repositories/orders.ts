@@ -1,6 +1,7 @@
-import { and, desc, eq, isNull } from "drizzle-orm";
+import { and, count, desc, eq, isNull, max } from "drizzle-orm";
 import type { Conn, Tx } from "@/db/client";
-import { orderItems, orderPreviews, orders } from "@/db/schema";
+import { dishes, orderItems, orderPreviews, orders, restaurants } from "@/db/schema";
+import { toDish, toRestaurant } from "./catalog";
 
 export type PreviewRow = typeof orderPreviews.$inferSelect;
 export type NewPreview = typeof orderPreviews.$inferInsert;
@@ -86,4 +87,24 @@ export async function listOrderItems(db: Conn, orderId: string) {
 
 export async function setCancelled(tx: Tx, orderId: string, at: Date) {
   await tx.update(orders).set({ cancelledAt: at }).where(eq(orders.id, orderId));
+}
+
+/** Dishes this user orders most, most often first and then most recent. Cancelled orders don't count. */
+export async function favouriteDishes(db: Conn, userId: string, limit: number) {
+  const times = count();
+  const rows = await db
+    .select({ dish: dishes, restaurant: restaurants, times })
+    .from(orderItems)
+    .innerJoin(orders, eq(orderItems.orderId, orders.id))
+    .innerJoin(dishes, eq(orderItems.dishId, dishes.id))
+    .innerJoin(restaurants, eq(dishes.restaurantId, restaurants.id))
+    .where(and(eq(orders.userId, userId), isNull(orders.cancelledAt)))
+    .groupBy(dishes.id, restaurants.id)
+    .orderBy(desc(times), desc(max(orders.placedAt)))
+    .limit(limit);
+  return rows.map((r) => ({
+    dish: toDish(r.dish),
+    restaurant: toRestaurant(r.restaurant),
+    times: r.times,
+  }));
 }

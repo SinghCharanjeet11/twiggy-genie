@@ -1,6 +1,9 @@
+import { unstable_rethrow } from "next/navigation";
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { DomainError, isDomainError } from "@/core/errors";
+import { resolveApiToken } from "@/core/services/tokens";
+import type { Db } from "@/db/client";
 import { env } from "./env";
 import { logger } from "./logger";
 import { SESSION_COOKIE, verifySession } from "./session";
@@ -24,6 +27,8 @@ export function errorResponse(err: unknown): NextResponse {
       { status: 400 },
     );
   }
+  // Next.js uses thrown signals while prerendering; those are not ours to handle.
+  unstable_rethrow(err);
   logger.error("unhandled route error", { err });
   return NextResponse.json(
     { error: { code: "INTERNAL", message: "Something went wrong on our side." } },
@@ -63,6 +68,27 @@ export async function requireSessionUser(req: NextRequest): Promise<string> {
   return userId;
 }
 
+export interface Caller {
+  userId: string;
+  via: "session" | "token";
+}
+
+/**
+ * The browser's session cookie, or the same bearer token /mcp takes, so the evals can
+ * drive Genie exactly as a user would. Origin only matters for cookies: a browser never
+ * attaches a bearer token by itself.
+ */
+export async function requireCaller(req: NextRequest, db: Db): Promise<Caller> {
+  const bearer = req.headers.get("authorization")?.match(/^Bearer\s+(\S+)$/i)?.[1];
+  if (bearer) {
+    const resolved = await resolveApiToken(db, bearer);
+    if (!resolved) throw new DomainError("UNAUTHORIZED", "Unknown or revoked token.");
+    return { userId: resolved.userId, via: "token" };
+  }
+  if (req.method !== "GET") assertSameOrigin(req);
+  return { userId: await requireSessionUser(req), via: "session" };
+}
+
 /**
  * The caller's IP, for rate limiting. On Vercel `x-real-ip` is set by the platform;
  * the first `x-forwarded-for` hop is the fallback for local runs.
@@ -73,6 +99,13 @@ export function clientIp(req: Request): string {
     req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
     "unknown"
   );
+}
+
+/** errorResponse plus Retry-After when the caller was rate limited. */
+export function apiError(err: unknown): NextResponse {
+  return isDomainError(err) && err.code === "RATE_LIMITED"
+    ? rateLimitedResponse(err)
+    : errorResponse(err);
 }
 
 export function rateLimitedResponse(err: DomainError): NextResponse {

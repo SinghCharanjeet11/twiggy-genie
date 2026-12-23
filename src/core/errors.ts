@@ -26,6 +26,8 @@ export const ERROR_CODES = {
   HIGH_VALUE_CONFIRMATION_REQUIRED: 409,
   CANNOT_CANCEL: 409,
   RATE_LIMITED: 429,
+  VOICE_UNAVAILABLE: 503,
+  AGENT_UNAVAILABLE: 503,
 } as const;
 
 export type ErrorCode = keyof typeof ERROR_CODES;

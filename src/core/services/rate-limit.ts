@@ -15,6 +15,11 @@ export const RATE_RULES = {
   signup: { name: "signup", limit: 10, windowSeconds: 600 },
   login: { name: "login", limit: 10, windowSeconds: 300 },
   mcp: { name: "mcp", limit: 240, windowSeconds: 60 },
+  // Two limits on chat: per user, and per IP because anyone can mint new eval users.
+  chatUser: { name: "chat-user", limit: 30, windowSeconds: 300 },
+  chatIp: { name: "chat-ip", limit: 300, windowSeconds: 600 },
+  voice: { name: "voice", limit: 30, windowSeconds: 300 },
+  tokens: { name: "tokens", limit: 10, windowSeconds: 3600 },
 } as const satisfies Record<string, RateRule>;
 
 /**

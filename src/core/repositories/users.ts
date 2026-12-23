@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq, lt } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import { profiles, users } from "@/db/schema";
 import type { Allergen, Diet } from "../domain/types";
@@ -56,4 +56,13 @@ export async function updateProfile(
     .where(eq(profiles.userId, userId))
     .returning();
   return row;
+}
+
+/** Carts, orders, tokens and conversations go with the user (ON DELETE CASCADE). */
+export async function deleteEvalUsersBefore(db: Db, cutoff: Date): Promise<number> {
+  const rows = await db
+    .delete(users)
+    .where(and(eq(users.isEval, true), lt(users.createdAt, cutoff)))
+    .returning({ id: users.id });
+  return rows.length;
 }

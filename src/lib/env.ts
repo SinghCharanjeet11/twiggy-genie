@@ -14,9 +14,11 @@ const schema = z.object({
     .default("false")
     .transform((v) => v === "true"),
   GEMINI_API_KEY: z.string().optional(),
-  GEMINI_MODEL: z.string().default("gemini-3.8-flash"),
+  GEMINI_MODEL: z.string().default("gemini-3.5-flash-lite"),
   GROQ_API_KEY: z.string().optional(),
+  GROQ_MODEL: z.string().default("openai/gpt-oss-120b"),
   OPENROUTER_API_KEY: z.string().optional(),
+  OPENROUTER_MODEL: z.string().default("z-ai/glm-5.3:free"),
   SARVAM_API_KEY: z.string().optional(),
 });
 

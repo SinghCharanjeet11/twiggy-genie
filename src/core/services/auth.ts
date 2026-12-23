@@ -122,6 +122,16 @@ export async function createEvalUser(
   return { user: toPublic(user), token };
 }
 
+const EVAL_USER_DAYS = 7;
+
+/** Eval users are throwaway. Nothing schedules this: new eval tokens clean up after old ones. */
+export function pruneEvalUsers(db: Db, now = new Date()): Promise<number> {
+  return usersRepo.deleteEvalUsersBefore(
+    db,
+    new Date(now.getTime() - EVAL_USER_DAYS * 24 * 60 * 60_000),
+  );
+}
+
 export interface ProfileChanges {
   diet?: Diet;
   allergens?: Allergen[];

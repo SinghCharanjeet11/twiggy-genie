@@ -17,13 +17,23 @@
     "db:migrate": "tsx scripts/migrate.ts",
     "db:seed": "tsx scripts/seed.ts",
     "db:check": "tsx scripts/db-check.ts",
-    "smoke": "tsx scripts/mcp-smoke.ts"
+    "smoke": "tsx scripts/mcp-smoke.ts",
+    "eval": "tsx scripts/eval.ts",
+    "e2e": "playwright test",
+    "demo-users": "tsx scripts/demo-users.ts"
   },
   "dependencies": {
+    "@ai-sdk/google": "^4.0.148",
+    "@ai-sdk/groq": "^4.0.101",
+    "@ai-sdk/provider": "^4.0.43",
+    "@ai-sdk/react": "^4.0.214",
     "@modelcontextprotocol/server": "^2.6.0",
     "@node-rs/argon2": "^2.2.2",
+    "@openrouter/ai-sdk-provider": "^3.1.0",
+    "ai": "^7.1.18",
     "drizzle-orm": "^0.45.4",
     "jose": "^6.3.1",
+    "lucide-react": "^1.96.0",
     "next": "16.5.3",
     "pg": "^8.23.1",
     "react": "19.3.1",
@@ -33,6 +43,7 @@
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.4",
     "@modelcontextprotocol/client": "^2.6.0",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^24.19.5",
     "@types/pg": "^8.23.1",
