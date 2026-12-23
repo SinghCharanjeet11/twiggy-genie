@@ -44,3 +44,5 @@ next-env.d.ts
 # local tooling output
 .playwright-mcp/
 evals/results/*.local.json
+/test-results/
+/playwright-report/
