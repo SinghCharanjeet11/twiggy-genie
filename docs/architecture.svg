@@ -75,7 +75,7 @@
   <!-- Core layers -->
   <rect x="695" y="252" width="505" height="90" rx="12" fill="#EEF2FF" stroke="#6366F1" stroke-width="1.5"/>
   <text x="717" y="284" class="h">Tool registry</text>
-  <text x="717" y="307" class="s">10 tools with Zod input and output schemas.</text>
+  <text x="717" y="307" class="s">11 tools with Zod input and output schemas.</text>
   <text x="717" y="326" class="s">Defined once, exposed through MCP and through Genie.</text>
 
   <rect x="695" y="372" width="505" height="90" rx="12" fill="#ECFEFF" stroke="#0891B2" stroke-width="1.5"/>
@@ -109,8 +109,8 @@
   <!-- External services -->
   <rect x="1290" y="240" width="270" height="105" rx="12" fill="#F5F3FF" stroke="#7C3AED" stroke-width="1.5"/>
   <text x="1310" y="273" class="h">LLM providers</text>
-  <text x="1310" y="296" class="s">Gemini 3.8 Flash (primary)</text>
-  <text x="1310" y="316" class="s">Groq → OpenRouter on 429 / 5xx</text>
+  <text x="1310" y="296" class="s">Gemini Flash-Lite (primary)</text>
+  <text x="1310" y="316" class="s">then other Gemini, Groq, OpenRouter</text>
 
   <rect x="1290" y="420" width="270" height="105" rx="12" fill="#FFF7ED" stroke="#EA580C" stroke-width="1.5"/>
   <text x="1310" y="453" class="h">Sarvam</text>

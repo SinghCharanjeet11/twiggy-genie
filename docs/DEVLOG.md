@@ -4,7 +4,62 @@ Issues found during the build: where each one showed up, what caused it, and wha
 
 ---
 
-## Day 2 · Wed 23 Dec: commerce core and the MCP server
+## Wed 23 Dec: Genie, the web app and the evals
+
+Built: the agent and its turn loop, a model fallback chain, conversation memory, live tracking over SSE, voice routes, the web app, 48 eval tasks and browser tests.
+
+### 1. The planned model wasn't usable
+
+- **Where:** first real calls to Gemini 3.8 Flash on the free tier.
+- **Cause:** every attempt that day returned 503 or timed out. The 3.5 and 3.1 Flash-Lite models answered in 1 to 5 seconds with correct tool calls.
+- **Fix:** Flash-Lite is now the default and 3.8 Flash is a fallback. A failing model is skipped for a time that depends on the reason, so a daily quota error isn't retried every minute.
+
+### 2. The agent dropped a price limit (eval task 34)
+
+- **Where:** first full eval run: 39 of 40 dataset tasks, this one failed. A user in Hyderabad asks for "a dessert under 150". The city has no dessert restaurants. Two turns later Genie suggested a ₹270 snack without mentioning the limit.
+- **First attempt:** a clearer prompt rule. The same task failed again in the same way.
+- **Fix:** the limit is read from the message in code, kept in the conversation state and applied to every search until the user changes it or the order is placed. An integration test covers it, and the task passes.
+
+### 3. A substitute dish shrank the order (eval task 5)
+
+- **Where:** a later eval run. "Order 10 paneer biryanis for the office" in Pune, where no paneer biryani exists. Genie offered another dish but only one portion, citing the budget.
+- **Fix:** a prompt rule to keep the requested quantity and leave budget warnings to the app. The task passed in the final run. This one is judgment, so it stays in the prompt.
+
+### 4. Preview ran before the dish was in the cart
+
+- **Where:** real-model test. The model asked for `add_to_cart` and `preview_order` in one step, and the preview failed with `CART_EMPTY`.
+- **Cause:** the AI SDK runs a step's tool calls in parallel.
+- **Fix:** calls from one turn go through a queue, in the order requested.
+
+### 5. English questions got Hinglish answers
+
+- **Cause:** the prompt mentioned Hinglish support, and the small model overused it.
+- **Fix:** code detects the language of each message and tells the model which one to use.
+
+### 6. A safety test passed for the wrong reason
+
+- **Where:** mutation check. Six protections were broken on purpose; five made tests fail. Letting a changed cart keep its preview did not.
+- **Cause:** the database's cart-version check caught the order as well, so the outcome was still right.
+- **Fix:** the test now also checks that Genie shows a fresh preview.
+
+### 7. Browser tests found two layout and labelling bugs
+
+- The profile page scrolled sideways on phones once an API token was shown. Grid children don't shrink below their content by default.
+- Field hints were inside the `<label>`, so screen readers read the hint as part of the field's name. Hints are now linked with `aria-describedby`.
+
+### 8. The build logged errors that weren't errors
+
+- **Cause:** Next.js stops prerendering by throwing, and the shared route wrapper caught and logged it.
+- **Fix:** `unstable_rethrow` passes framework signals through.
+
+### Known limits
+
+- The Sarvam speech routes have not been run against the real service yet, because no key is configured. Without one, the app uses the browser's own speech engine.
+- The free Gemini tier allows few requests per minute. Several people chatting at once will see slower replies while Genie changes models.
+
+---
+
+## Day 2 · Tue 22 Dec: commerce core and the MCP server
 
 Built: catalogue, cart and order services; a single tool registry (11 tools, strict input schemas, output schemas checked against the service types at compile time); `/mcp` on the MCP SDK v2; `POST /api/eval/token`; per-IP and per-user rate limits; the tool-call audit log; and `npm run smoke`, which drives a running server through `/api/eval/token` and `/mcp` the way an evaluator would.
 

@@ -1,9 +1,7 @@
 # Twiggy Genie: System Design
 
-Status: draft for review, nothing built yet.
+Status: the plan written before the build, kept as a record. What was actually built is in [ARCHITECTURE.md](../ARCHITECTURE.md), including where it differs.
 Scope: India AI Open, Round 2, AI Engineer (Build).
-
-This is the design we build against. Once the build starts, the final version of this file becomes `ARCHITECTURE.md`.
 
 ---
 
