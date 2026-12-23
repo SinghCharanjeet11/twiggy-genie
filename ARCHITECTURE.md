@@ -103,7 +103,7 @@ erDiagram
 
 ## Models
 
-Genie tries a list of models in order: Gemini Flash-Lite 3.5, then 3.1, then 3.8 Flash, then Groq and OpenRouter when their keys are set. A model that errors, hits its quota or stays silent for 8 seconds is skipped for a while, and the turn carries on with the next one. The switch only happens before the first output, so a tool never runs twice. If all of them fail, Genie says so, and the cart stays as it was.
+Genie tries a list of models in order: Gemini Flash-Lite 3.5, then 3.1, then 3.8 Flash, then two models on Groq and one on OpenRouter when their keys are set. A model that errors, hits its quota or stays silent for 8 seconds is skipped for a while, and the turn carries on with the next one. The switch only happens before the first output, so a tool never runs twice. If every model is busy but one says it will be free within 20 seconds, Genie waits for it once. If that fails too, Genie says so, and the cart stays as it was.
 
 Flash-Lite is first because it answered reliably on the free tier during the build and 3.8 Flash often didn't. This works because the model isn't trusted with anything safety-related.
 

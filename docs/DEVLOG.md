@@ -4,6 +4,16 @@ Issues found during the build: where each one showed up, what caused it, and wha
 
 ---
 
+## Thu 24 Dec: a second model provider
+
+### 1. Adding Groq wasn't enough on its own
+
+- **Where:** ten eval tasks, five at a time, on the live site after adding a Groq key. Groq answered 5 turns, but Genie still apologised 10 times, and tasks 5 and 7 failed with nothing ordered.
+- **Cause:** Groq's free tier limits tokens per minute for each model, and one Genie turn makes several calls. Once every model was limited, Genie gave up in under a second, even when a provider said it would be free shortly.
+- **Fix:** a second Groq model with its own limit. When every model is busy, Genie now reads how long the providers ask it to wait and, if that is under 20 seconds, waits once for the first one. Daily quotas are never waited for.
+
+---
+
 ## Wed 23 Dec: Genie, the web app and the evals
 
 Built: the agent and its turn loop, a model fallback chain, conversation memory, live tracking over SSE, voice routes, the web app, 48 eval tasks and browser tests.

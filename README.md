@@ -9,7 +9,7 @@
 ![Database](https://img.shields.io/badge/database-PostgreSQL%20%2B%20Drizzle-4169E1?logo=postgresql&logoColor=white)
 ![Model](https://img.shields.io/badge/model-Gemini%20Flash--Lite-8E75B2?logo=googlegemini&logoColor=white)
 ![Language](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-213%20unit%20%C2%B7%2074%20integration%20%C2%B7%208%20e2e-blue)
+![Tests](https://img.shields.io/badge/tests-218%20unit%20%C2%B7%2074%20integration%20%C2%B7%208%20e2e-blue)
 ![Evals](https://img.shields.io/badge/evals-48%20tasks-blue)
 
 **[Open the app](https://twiggy-genie-five-delta.vercel.app)** · **MCP endpoint:** `https://twiggy-genie-five-delta.vercel.app/mcp`
@@ -212,7 +212,7 @@ If a wrong decision could cost money or make someone ill, it is code.
 - **A yes has to be a plain yes.** Replies are matched against a closed vocabulary in English, Hindi and Hinglish. "Yes but make it two" goes back to the model.
 - **Chat can tighten the rules, never loosen them.** Saying "I'm vegetarian today" narrows a profile. Nothing said in chat removes an allergy.
 - **Order status is computed, not stored.** It is a function of when the order was placed and the current time, so there is no background worker, and tests check every stage by choosing the time.
-- **Switching models is safe.** It only happens before the first output, so no tool runs twice. A model that hits its quota is rested for a while.
+- **Switching models is safe.** It only happens before the first output, so no tool runs twice. A model that hits its quota is rested for a while, and if all are busy Genie waits up to 20 seconds for the first to come back.
 - **Errors tell assistants what to do next.** Each refusal has a code such as `CART_CHANGED_SINCE_PREVIEW`, and many add a hint a model can act on.
 - **The tests were tested.** Rules were broken on purpose to check that a test goes red. Two gaps turned up that way: a cart change now has a stricter test, and the order race moved to the smoke test, where it runs on a real database.
 
@@ -358,7 +358,7 @@ E2E_URL=https://your-app.example npm run e2e    # the same tests against a deplo
 
 | Suite                   | Result                                                                                                                            |
 | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| Unit, Vitest            | 213 tests: diet and allergen rules, confirmation, pricing, ETA, order stages, injection, yes/no matching, model fallback, scoring |
+| Unit, Vitest            | 218 tests: diet and allergen rules, confirmation, pricing, ETA, order stages, injection, yes/no matching, model fallback, scoring |
 | Integration, Vitest     | 74 tests on in-process Postgres with a scripted model: auth, ordering, MCP, Genie's turns, rate limits, seeding                   |
 | End to end, Playwright  | 4 journeys on desktop and phone: ordering and cancelling, profile and tokens, speech, signed-out visitors                         |
 | Smoke, on the live site | 9 of the 11 tools, the main refusals, isolation between users and the five-way race                                               |

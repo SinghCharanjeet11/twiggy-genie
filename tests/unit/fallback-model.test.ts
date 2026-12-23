@@ -1,7 +1,7 @@
 import type { LanguageModelV4CallOptions, LanguageModelV4StreamPart } from "@ai-sdk/provider";
 import { MockLanguageModelV4 } from "ai/test";
 import { describe, expect, it } from "vitest";
-import { cooldownFor, Cooldowns, createFallbackModel } from "@/agent/fallback-model";
+import { cooldownFor, Cooldowns, createFallbackModel, retryAfterMs } from "@/agent/fallback-model";
 
 const usage = {
   inputTokens: { total: 1, noCache: 1, cacheRead: undefined, cacheWrite: undefined },
@@ -118,6 +118,89 @@ describe("createFallbackModel", () => {
     await expect(model.doStream({ ...options, abortSignal: controller.signal })).rejects.toThrow();
     expect(second.doStreamCalls).toHaveLength(0);
   });
+});
+
+describe("when every model is busy", () => {
+  /** Rate limited on the first call, fine on the next. */
+  const busyOnce = (retryAfter: string) => {
+    let calls = 0;
+    return new MockLanguageModelV4({
+      modelId: "busy",
+      doStream: async () => {
+        if (calls++ > 0) return streaming(hello)();
+        throw Object.assign(new Error("slow down"), {
+          statusCode: 429,
+          responseHeaders: { "retry-after": retryAfter },
+        });
+      },
+    });
+  };
+  const build = (busy: MockLanguageModelV4) =>
+    createFallbackModel(
+      [
+        { model: busy, firstContentMs: 1000 },
+        { model: failing(503), firstContentMs: 1000 },
+      ],
+      { cooldowns: new Cooldowns(), maxWaitMs: 200 },
+    );
+
+  it("waits for one that will be free soon", async () => {
+    const busy = busyOnce("0.05");
+    const started = performance.now();
+    const { stream } = await build(busy).doStream(options);
+    expect(await collect(stream)).toEqual(hello);
+    expect(performance.now() - started).toBeGreaterThanOrEqual(45);
+    expect(busy.doStreamCalls).toHaveLength(2);
+  });
+
+  it("gives up at once when the wait would be too long", async () => {
+    const busy = busyOnce("30");
+    await expect(build(busy).doStream(options)).rejects.toThrow("nope");
+    expect(busy.doStreamCalls).toHaveLength(1);
+  });
+
+  it("waits only once", async () => {
+    const busy = new MockLanguageModelV4({
+      modelId: "busy",
+      doStream: async () => {
+        throw Object.assign(new Error("slow down"), {
+          statusCode: 429,
+          responseHeaders: { "retry-after": "0.01" },
+        });
+      },
+    });
+    await expect(build(busy).doStream(options)).rejects.toThrow("slow down");
+    expect(busy.doStreamCalls).toHaveLength(2);
+  });
+
+  it("stops waiting when the caller aborts", async () => {
+    const controller = new AbortController();
+    const busy = busyOnce("0.15");
+    const call = build(busy).doStream({ ...options, abortSignal: controller.signal });
+    setTimeout(() => controller.abort(new Error("gone")), 20);
+    await expect(call).rejects.toThrow("gone");
+    expect(busy.doStreamCalls).toHaveLength(1);
+  });
+});
+
+it("reads how long to wait from either provider, but never for a daily quota", () => {
+  const google = '{"quotaId": "GenerateRequestsPerMinute", "retryDelay": "12.5s"}';
+  expect(retryAfterMs({ statusCode: 429, responseBody: google })).toBe(12_500);
+  expect(retryAfterMs({ statusCode: 429, responseHeaders: { "retry-after": "7" } })).toBe(7_000);
+  expect(retryAfterMs({ statusCode: 429 })).toBeUndefined();
+  expect(retryAfterMs({ statusCode: 503, responseHeaders: { "retry-after": "7" } })).toBe(
+    undefined,
+  );
+  const daily = '{"quotaId": "GenerateRequestsPerDay", "retryDelay": "3s"}';
+  expect(retryAfterMs({ statusCode: 429, responseBody: daily })).toBeUndefined();
+  const groqDaily = "Rate limit reached on tokens per day (TPD)";
+  expect(
+    retryAfterMs({
+      statusCode: 429,
+      responseBody: groqDaily,
+      responseHeaders: { "retry-after": "3" },
+    }),
+  ).toBeUndefined();
 });
 
 it("an exhausted daily quota cools down for much longer than a blip", () => {

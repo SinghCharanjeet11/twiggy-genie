@@ -11,6 +11,12 @@ const cooldowns = new Cooldowns();
 /** Each Gemini model has its own free quota, so these come before switching provider. */
 const GEMINI_FALLBACKS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.8-flash"];
 
+/** Groq limits tokens per minute per model, so a second one doubles what's available. */
+const GROQ_FALLBACKS = ["openai/gpt-oss-120b", "openai/gpt-oss-20b"];
+
+/** Longest a user waits for a busy model before Genie apologises instead. */
+const MAX_WAIT_MS = 20_000;
+
 export function candidates(e: Env): Candidate[] {
   const list: Candidate[] = [];
   if (e.GEMINI_API_KEY) {
@@ -19,10 +25,9 @@ export function candidates(e: Env): Candidate[] {
     ids.forEach((id) => list.push({ model: google(id), firstContentMs: 8_000 }));
   }
   if (e.GROQ_API_KEY) {
-    list.push({
-      model: createGroq({ apiKey: e.GROQ_API_KEY })(e.GROQ_MODEL),
-      firstContentMs: 15_000,
-    });
+    const groq = createGroq({ apiKey: e.GROQ_API_KEY });
+    const ids = [...new Set([e.GROQ_MODEL, ...GROQ_FALLBACKS])];
+    ids.forEach((id) => list.push({ model: groq(id), firstContentMs: 15_000 }));
   }
   if (e.OPENROUTER_API_KEY) {
     list.push({
@@ -34,5 +39,5 @@ export function candidates(e: Env): Candidate[] {
 }
 
 export function genieModel(e: Env, onServed?: (modelId: string) => void): LanguageModelV4 {
-  return createFallbackModel(candidates(e), { cooldowns, onServed });
+  return createFallbackModel(candidates(e), { cooldowns, onServed, maxWaitMs: MAX_WAIT_MS });
 }
