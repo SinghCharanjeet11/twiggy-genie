@@ -1,26 +1,68 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light dark;
+  --page: light-dark(#f3f6f2, #111613);
+  --surface: light-dark(#ffffff, #1a211d);
+  --sunken: light-dark(#e8eee7, #232c27);
+  --line: light-dark(#d5ded4, #334039);
+  --ink: light-dark(#17211b, #eaf1eb);
+  --muted: light-dark(#53625a, #a5b5ab);
+  --leaf: light-dark(#17693c, #6fce94);
+  --leaf-strong: light-dark(#0f5230, #8bdcaa);
+  --on-leaf: light-dark(#ffffff, #0c1f14);
+  --amber-ink: light-dark(#7a4a00, #f0c274);
+  --amber-soft: light-dark(#fdf1d8, #38290f);
+  --danger: light-dark(#a92a1c, #ff9c8c);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-leaf: var(--leaf);
+  --color-leaf-strong: var(--leaf-strong);
+  --color-on-leaf: var(--on-leaf);
+  --color-amber-ink: var(--amber-ink);
+  --color-amber-soft: var(--amber-soft);
+  --color-danger: var(--danger);
+  --font-sans: var(--font-anek), var(--font-anek-deva), system-ui, sans-serif;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  body {
+    background: var(--page);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    caret-color: var(--leaf);
+    scrollbar-color: var(--line) transparent;
+  }
+  ::selection {
+    background: var(--leaf);
+    color: var(--on-leaf);
+  }
+  :focus-visible {
+    outline: 2px solid var(--leaf);
+    outline-offset: 2px;
+  }
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+  dialog::backdrop {
+    background: rgb(10 20 14 / 0.5);
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }
