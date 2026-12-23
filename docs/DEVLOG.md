@@ -52,6 +52,12 @@ Built: the agent and its turn loop, a model fallback chain, conversation memory,
 - **Cause:** Next.js stops prerendering by throwing, and the shared route wrapper caught and logged it.
 - **Fix:** `unstable_rethrow` passes framework signals through.
 
+### 9. A browser test failed on the live site
+
+- **Where:** first run of the browser tests against the deployed app: 7 of 8 passed. The desktop ordering test got "I'm having trouble thinking right now" instead of a preview.
+- **Cause:** eval tasks had run just before on the same free Gemini key, so every model was rate limited. The app behaved as designed: nothing was ordered and the cart was kept.
+- **Result:** the test passed when run alone a few minutes later. The smoke test and three eval tasks (1, 5 and 34) also passed on the live site; two eval turns had to be sent again for the same reason. A second provider key is the real remedy.
+
 ### Known limits
 
 - The Sarvam speech routes have not been run against the real service yet, because no key is configured. Without one, the app uses the browser's own speech engine.

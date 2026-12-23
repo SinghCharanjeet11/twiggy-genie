@@ -28,12 +28,12 @@ sequenceDiagram
 
   U->>C: "something spicy under 300"
   C->>T: search_restaurants, add_to_cart, preview_order
-  T->>DB: check diet, allergens, open; save preview {id, cart version, total, expiry}
+  T->>DB: check diet, allergens, open, then save preview {id, cart version, total, expiry}
   T-->>C: confirmation_id, items, total, ETA
   C-->>U: shows the preview
   U->>C: "yes"
   C->>T: place_order(confirmation_id)
-  T->>DB: lock preview; same user? unused? not expired? cart unchanged? still allowed?
+  T->>DB: lock preview: same user? unused? not expired? cart unchanged? still allowed?
   T-->>C: order, or a specific error code
 ```
 
