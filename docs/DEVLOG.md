@@ -11,6 +11,26 @@ Issues found during the build: where each one showed up, what caused it, and wha
 - **Where:** ten eval tasks, five at a time, on the live site after adding a Groq key. Groq answered 5 turns, but Genie still apologised 10 times, and tasks 5 and 7 failed with nothing ordered.
 - **Cause:** Groq's free tier limits tokens per minute for each model, and one Genie turn makes several calls. Once every model was limited, Genie gave up in under a second, even when a provider said it would be free shortly.
 - **Fix:** a second Groq model with its own limit. When every model is busy, Genie now reads how long the providers ask it to wait and, if that is under 20 seconds, waits once for the first one. Daily quotas are never waited for.
+- **Result:** tasks 5, 7, 34 and the Hinglish case pass on the live site, two at a time, with no turns resent.
+
+### 2. Eval cost turned into "n/a" once Groq answered
+
+- **Where:** the live eval run above. The Hinglish case reported no cost.
+- **Cause:** the price table only had Gemini models. A turn with any unpriced step has no known cost, and one such turn blanks the average for the whole run.
+- **Fix:** Groq's list prices for both models. A unit test goes through the fallback list and fails if a Gemini or Groq model has no price.
+
+### 3. The app had no Content Security Policy
+
+- **Where:** the known limits in the README.
+- **Fix:** a policy plus `nosniff`, a referrer policy and a permissions policy, set in `next.config.ts`. Scripts, requests and forms are limited to our own origin, and other sites can't frame the app.
+- **Trade-off:** inline scripts stay allowed. Nonces need every page rendered per request, and these pages are prerendered. React's escaping remains the main protection against injected markup.
+- **Check:** a browser test confirms the headers and fails if the policy blocks anything on the landing and log-in pages. The ordering test already fails on any console error in the chat.
+
+### 4. The Hinglish check failed a Hinglish reply
+
+- **Where:** a second live run, 12 tasks: 11 passed and nothing broke a diet or allergy rule. The Hinglish case failed only on language, for a reply that ended "bas 'yes' bol do agar order confirm karna hai!".
+- **Cause:** the scorer counts Hindi words from a short list and needs two. Only "hai" was on it. The order itself was correct.
+- **Fix:** more common words in the list. This changes the scorer, not Genie, so the test pins both sides: that exact reply passes and an English one still fails.
 
 ---
 

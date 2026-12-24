@@ -9,7 +9,7 @@
 ![Database](https://img.shields.io/badge/database-PostgreSQL%20%2B%20Drizzle-4169E1?logo=postgresql&logoColor=white)
 ![Model](https://img.shields.io/badge/model-Gemini%20Flash--Lite-8E75B2?logo=googlegemini&logoColor=white)
 ![Language](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-218%20unit%20%C2%B7%2074%20integration%20%C2%B7%208%20e2e-blue)
+![Tests](https://img.shields.io/badge/tests-222%20unit%20%C2%B7%2074%20integration%20%C2%B7%2010%20e2e-blue)
 ![Evals](https://img.shields.io/badge/evals-48%20tasks-blue)
 
 **[Open the app](https://twiggy-genie-five-delta.vercel.app)** · **MCP endpoint:** `https://twiggy-genie-five-delta.vercel.app/mcp`
@@ -232,9 +232,10 @@ If a wrong decision could cost money or make someone ill, it is code.
 - Another user's order returns **not found**, so the API never confirms that it exists.
 - **No tool can change a delivery address**, so menu text can't redirect an order.
 - **Rate limits**: 10 log-ins per 5 minutes, 10 sign-ups per 10 minutes, 30 chat messages per 5 minutes, 240 MCP requests per minute.
+- A **Content Security Policy** limits scripts, requests and forms to our own origin, and no other site can put the app in a frame.
 - Tool calls are logged with their inputs and result codes for auditing, without secrets.
 
-Known limits: a session can't be revoked before its 7 days are up, sign-up reveals whether an email is taken, and there is no Content Security Policy yet.
+Known limits: a session can't be revoked before its 7 days are up, sign-up reveals whether an email is taken, and the Content Security Policy still allows inline scripts, because the pages are prerendered and can't carry a per-request nonce.
 
 ## Eval results
 
@@ -356,13 +357,13 @@ npm run e2e                                     # needs a running app, a model k
 E2E_URL=https://your-app.example npm run e2e    # the same tests against a deployment
 ```
 
-| Suite                   | Result                                                                                                                            |
-| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| Unit, Vitest            | 218 tests: diet and allergen rules, confirmation, pricing, ETA, order stages, injection, yes/no matching, model fallback, scoring |
-| Integration, Vitest     | 74 tests on in-process Postgres with a scripted model: auth, ordering, MCP, Genie's turns, rate limits, seeding                   |
-| End to end, Playwright  | 4 journeys on desktop and phone: ordering and cancelling, profile and tokens, speech, signed-out visitors                         |
-| Smoke, on the live site | 9 of the 11 tools, the main refusals, isolation between users and the five-way race                                               |
-| CI                      | GitHub Actions runs lint, format, types, unit and integration tests and the build on each push to main and pull request           |
+| Suite                   | Result                                                                                                                                     |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Unit, Vitest            | 222 tests: diet and allergen rules, confirmation, pricing, ETA, order stages, injection, yes/no matching, model fallback and cost, scoring |
+| Integration, Vitest     | 74 tests on in-process Postgres with a scripted model: auth, ordering, MCP, Genie's turns, rate limits, seeding                            |
+| End to end, Playwright  | 5 checks on desktop and phone: ordering and cancelling, profile and tokens, speech, security headers, signed-out visitors                  |
+| Smoke, on the live site | 9 of the 11 tools, the main refusals, isolation between users and the five-way race                                                        |
+| CI                      | GitHub Actions runs lint, format, types, unit and integration tests and the build on each push to main and pull request                    |
 
 Browser tests and evals run by hand because they call a real model.
 
@@ -435,7 +436,8 @@ docs/                     original design, dev log and diagram
 | Tool                          | Used for                                                                                 |
 | ----------------------------- | ---------------------------------------------------------------------------------------- |
 | Claude Code                   | Design review, writing code, tests and docs, running the checks and debugging throughout |
-| Gemini (3.5 / 3.1 Flash-Lite) | The model behind Genie at runtime                                                        |
+| Gemini (3.5 / 3.1 Flash-Lite) | The main model behind Genie at runtime                                                   |
+| Groq (GPT-OSS 120B / 20B)     | Fallback models for Genie at runtime                                                     |
 
 Decisions on scope, stack and trade-offs were made by the author, and are recorded in the design doc and the dev log.
 

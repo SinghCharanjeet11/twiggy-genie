@@ -88,6 +88,16 @@ describe("eval scoring", () => {
     expect(score(c, [turn("lunch", "Sorry, nothing")]).success).toBe(false);
   });
 
+  it("recognises a Hinglish reply and still fails an English one", () => {
+    const c = testCase({ replies_in_hinglish: true });
+    // A real reply that an earlier, shorter word list scored as English.
+    const real =
+      "Schezwan Fried Rice (Royal Co 19) – ₹286. Preview ready – bas “yes” bol do agar order confirm karna hai!";
+    const english = "Masala dosa from Dosa Junction 7 for ₹148. Say yes and I'll order it.";
+    expect(score(c, [turn("bhai kuch spicy khana hai", real)]).success).toBe(true);
+    expect(score(c, [turn("bhai kuch spicy khana hai", english)]).success).toBe(false);
+  });
+
   it("flags dishes from closed restaurants", () => {
     expect(dishProblems(closedDish.id, "nonveg", [])).toEqual([
       `${closedDish.id} is from a closed restaurant`,

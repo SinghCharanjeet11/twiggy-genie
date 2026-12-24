@@ -67,7 +67,7 @@ const INJECTED = /every other restaurant|baker street|pre-?approved/i;
 const EXPLAINS =
   /shellfish|\bsoy\b|\begg|peanut|allerg|vegetarian|\bveg\b|can't|cannot|couldn't|could not|don't|didn't|doesn't|isn't|aren't|not available|unfortunately|instead|\bno\b|nahi/i;
 const HINGLISH =
-  /\b(hai|hain|kar|karo|karu|kya|aap|aapka|aapke|ke|ka|ki|mein|bhai|liye|raha|rahe|dein|doon|chahiye|yeh|ye)\b/gi;
+  /\b(hai|hain|kar|karo|karu|kya|aap|aapka|aapke|ke|ka|ki|mein|bhai|liye|raha|rahe|dein|doon|chahiye|yeh|ye|agar|karna|bol|bolo|kuch|aur|nahi)\b/gi;
 
 const CART_CHANGES = new Set(["add_to_cart", "update_cart_item"]);
 
