@@ -20,11 +20,11 @@ export default function Home() {
       <main className="grid flex-1 content-center gap-12 py-10 lg:grid-cols-[1.1fr_1fr] lg:items-center">
         <div>
           <h1 className="max-w-[13ch] text-5xl leading-[1.02] font-bold tracking-tight text-balance sm:text-7xl">
-            Say what you feel like eating.
+            Just say you&rsquo;re hungry.
           </h1>
           <p className="mt-5 max-w-[46ch] text-xl text-muted">
-            Genie finds it, checks it against your diet and allergies, and orders only after you say
-            yes. In English or Hinglish, typed or spoken.
+            Tell Genie what you feel like eating. It finds a dish, checks it against your diet and
+            allergies, and orders only after you say yes. Type or talk, in English or Hinglish.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link href="/signup" className={buttonClass("primary", "px-6 text-lg")}>

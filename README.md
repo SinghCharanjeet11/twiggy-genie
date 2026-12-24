@@ -1,6 +1,8 @@
 <div align="center">
 
-# Twiggy Genie
+# <img src="docs/logo.svg" alt="Twiggy Genie" width="420">
+
+_Just say you're hungry._
 
 **Order food by saying what you want, in Twiggy's own chat or from any MCP assistant. One set of tools serves both, and the rules that protect your diet, allergies and money live in code, not in a prompt.**
 
@@ -438,6 +440,7 @@ docs/                     original design, dev log and diagram
 | Claude Code                   | Design review, writing code, tests and docs, running the checks and debugging throughout |
 | Gemini (3.5 / 3.1 Flash-Lite) | The main model behind Genie at runtime                                                   |
 | Groq (GPT-OSS 120B / 20B)     | Fallback models for Genie at runtime                                                     |
+| Google Flow                   | The logo artwork, traced to SVG afterwards                                               |
 
 Decisions on scope, stack and trade-offs were made by the author, and are recorded in the design doc and the dev log.
 

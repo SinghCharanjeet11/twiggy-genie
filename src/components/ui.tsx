@@ -1,5 +1,6 @@
 import { useId } from "react";
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from "react";
+import { LogoLeaf, LogoWordmark } from "./logo";
 
 const BUTTON = {
   primary: "bg-leaf text-on-leaf hover:bg-leaf-strong",
@@ -68,20 +69,13 @@ export function Notice({
   );
 }
 
-/** `compact` drops the name on phones, where the chat header needs the room. */
+/** `compact` shows only the leaf on phones, where the chat header needs the room. */
 export function Wordmark({ compact = false }: { compact?: boolean }) {
   return (
-    <span className="inline-flex items-center gap-2 text-xl font-bold whitespace-nowrap tracking-tight">
-      <svg viewBox="0 0 24 24" className="size-6 text-leaf" aria-hidden="true">
-        <path d="M12 22V9" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
-        <path d="M12 12C12 6.5 15.5 3 21 3c0 5.500-3.500 9-9 9Z" fill="currentColor" />
-        <path
-          d="M12 17c0-3.600-2.600-6-7-6 0 3.600 2.600 6 7 6Z"
-          fill="currentColor"
-          opacity=".65"
-        />
-      </svg>
-      <span className={compact ? "sr-only sm:not-sr-only" : ""}>Twiggy Genie</span>
+    <span className="inline-flex items-center text-leaf">
+      {compact && <LogoLeaf className="size-7 sm:hidden" />}
+      <LogoWordmark className={compact ? "hidden h-8 w-auto sm:block" : "h-9 w-auto"} />
+      <span className="sr-only">Twiggy Genie</span>
     </span>
   );
 }
