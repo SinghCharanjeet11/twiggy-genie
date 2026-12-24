@@ -148,6 +148,18 @@ test("speech falls back to the browser and fills the message box", async ({ sign
   await expect(page.getByLabel("Message Genie")).toHaveValue("ek masala dosa");
 });
 
+test("pages carry the security headers and load without breaking them", async ({ page }) => {
+  const blocked: string[] = [];
+  page.on("console", (m) => /Content Security Policy/i.test(m.text()) && blocked.push(m.text()));
+  const res = await page.goto("/");
+  const headers = res!.headers();
+  expect(headers["content-security-policy"]).toContain("frame-ancestors 'none'");
+  expect(headers["x-content-type-options"]).toBe("nosniff");
+  await page.goto("/login");
+  await expect(page.getByRole("button", { name: "Log in" })).toBeVisible();
+  expect(blocked).toEqual([]);
+});
+
 test("signed-out visitors are sent to log in, and wrong passwords are explained", async ({
   page,
 }) => {
