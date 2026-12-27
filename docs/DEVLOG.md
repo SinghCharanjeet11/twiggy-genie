@@ -4,6 +4,84 @@ Issues found during the build: where each one showed up, what caused it, and wha
 
 ---
 
+## Sun 27 Dec: trying it on a phone
+
+### 1. A mistyped password had to be typed again from scratch
+
+- **Where:** logging in to the live site on a phone. The password was wrong by a character and there was no way to see which one.
+- **Fix:** an eye button on the password box, for logging in and signing up. It keeps what was typed and leaves the phone keyboard open.
+
+### 2. Sign-up chose a diet and city for you
+
+- **Where:** reviewing what a new user sees, after testing only with the demo accounts.
+- **Cause:** the form started on Vegetarian and Bengaluru. Someone in Mumbai who missed that would get the wrong restaurants without any error.
+- **Fix:** both start empty and must be chosen. A browser test covers it.
+
+### 3. Profile, tokens and log out shared one long page
+
+- **Where:** using the profile page locally. Tokens were below the fold, and there was no way to delete an account.
+- **Fix:** three pages with their own links, Food profile, Assistants and Account, in a sidebar that becomes tabs on a phone. Account can delete the account after asking for the password again; the user's orders, chats, cart and tokens go with it.
+- **Exception:** the two demo accounts are shared, so the server refuses to delete them. An integration test covers that and checks that another user's orders survive.
+
+### 4. A deleted account's old session could crash token creation
+
+- **Where:** checking what a second browser sees after the account is deleted. Every route answered 401 except creating a token, which returned a 500.
+- **Cause:** the session is a signed cookie, so it stays valid. The insert then failed on the missing user.
+- **Fix:** that failure is now a 401. The integration test covers it.
+
+### 5. The Claude Desktop settings we handed out could fail on Windows
+
+- **Where:** checking the connection steps against the official docs before writing a guide.
+- **Cause:** the settings passed `Authorization: Bearer ...` as one argument. The mcp-remote README says Claude Desktop and Cursor on Windows break arguments that contain a space.
+- **Fix:** the header now goes through an environment variable. Both this and a direct connection were tested from Claude Code against the live server, including a preview, an order and a cancellation.
+- **Better route:** Claude now accepts a token in a custom connector, with no Node.js or config file. The guide leads with that.
+- **Checked in the Claude app:** the connector was added there by hand with a demo account. A search for spicy food under ₹300 returned only vegetarian dishes listed without peanuts, which matches that profile.
+
+### 6. Voice worked on a phone but not on a laptop
+
+- **Where:** trying the app on a laptop. The laptop's sound output turned out to be muted, while its microphone was on and allowed in the browser.
+- **Weakness found on the way:** almost every microphone failure said "I didn't catch that", so there was no way to tell a silent microphone from a blocked one or an unavailable speech service.
+- **Fix:** each kind of failure now has its own message.
+
+### 7. The landing hero gave visitors nothing to do
+
+- **Where:** feedback on the first version, a half-cropped plate beside the headline.
+- **Change:** a diner stands in front of the headline, and passing her a dish changes the food in her hand, the price and the suggested message. She was generated with Google Flow, three pictures in one pose, and cut out with a script. The names and prices are rows from the dataset, checked by the same unit test as the menu demo.
+- **Bug caught on the way:** on a small phone her picture covered the dish buttons and swallowed the taps. The screenshots looked fine; the script that took them failed because it uses real clicks. The browser test for the hero does the same.
+
+### 8. Genie's suggestions couldn't be added with a tap
+
+- **Change:** dishes in Genie's replies are now rows with the veg mark, price, time, rating and an Add button. The button goes through the same checked `add_to_cart` tool as Genie and MCP.
+- **First version often showed no buttons:** the new browser test found it. Genie shortens "Rasmalai (Regular)" to "Rasmalai", and a restaurant can list one dish twice at the same price. One line without a match also turned the whole list back into text.
+- **Fix:** a missing size is accepted, the delivery time in the line separates equal dishes, and a line that still fits two dishes stays text while the others keep their buttons.
+
+### 9. The order buttons could sit below the visible chat
+
+- **Where:** phone screenshots of a finished reply. "Place order" was mostly hidden behind the message box.
+- **Cause:** the chat scrolled down on every new piece of text, but the buttons only appear once Genie has finished.
+- **Fix:** it scrolls once more at that point. The ordering test now requires the button to be fully on screen.
+
+### 10. A hero colour followed visitors to the sign-up page
+
+- **Where:** feedback that the sign-up page had too many colours. Its side panel was plum.
+- **Cause:** passing the diner gulab jamun repainted the landing page's green blocks, and the new colour stayed after moving to another page.
+- **Fix:** the repainting is gone. Every page uses one green, with marigold for highlights.
+- **Also changed:** the landing page's bar now floats, marks the section being read and has a menu on small screens, where the section links used to be missing. Code samples wrap instead of scrolling sideways.
+
+---
+
+## Fri 25 Dec: a fuller landing page
+
+Built: a landing page that explains the product, runs the real diet and allergy check without a login, and carries a typed craving into the chat. The dishes on it are copied from the dataset, and a unit test compares every row with the source.
+
+### 1. Scroll animations could leave sections blank
+
+- **Where:** full-page screenshots of the first version. Every section below the menu demo was empty.
+- **Cause:** sections faded in as they scrolled into view, so anything not yet scrolled to had zero opacity. That includes screenshots, printing and any browser that gets the animation wrong.
+- **Fix:** sections only move a little now and are never transparent. Reduced-motion settings turn the movement off.
+
+---
+
 ## Thu 24 Dec: a second model provider
 
 ### 1. Adding Groq wasn't enough on its own

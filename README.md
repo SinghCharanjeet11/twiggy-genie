@@ -11,7 +11,7 @@ _Just say you're hungry._
 ![Database](https://img.shields.io/badge/database-PostgreSQL%20%2B%20Drizzle-4169E1?logo=postgresql&logoColor=white)
 ![Model](https://img.shields.io/badge/model-Gemini%20Flash--Lite-8E75B2?logo=googlegemini&logoColor=white)
 ![Language](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-222%20unit%20%C2%B7%2074%20integration%20%C2%B7%2010%20e2e-blue)
+![Tests](https://img.shields.io/badge/tests-247%20unit%20%C2%B7%2076%20integration%20%C2%B7%2024%20e2e-blue)
 ![Evals](https://img.shields.io/badge/evals-48%20tasks-blue)
 
 **[Open the app](https://twiggy-genie-five-delta.vercel.app)** · **MCP endpoint:** `https://twiggy-genie-five-delta.vercel.app/mcp`
@@ -75,7 +75,7 @@ These accounts are shared, so their cart and orders may change while you use the
 3. Say **"yes"**. The order is placed and the tracker starts moving.
 4. Cancel it, or say **"bhai kuch chatpata khana hai"** and start again in Hinglish.
 5. Sign in as Kabir and say **"I want prawn curry"**. Kabir is allergic to shellfish, so watch what Genie does.
-6. In **Profile**, create a token and place an order from your own assistant.
+6. In **Profile > Assistants**, create a token and place an order from your own assistant.
 
 Genie runs on a free model tier. If it says it is having trouble thinking, wait a minute and send the message again.
 
@@ -102,6 +102,7 @@ Genie's model is not given the `place_order` tool at all. Above ₹2,000 it take
 
 | Feature                | What it does                                                                                        |
 | ---------------------- | --------------------------------------------------------------------------------------------------- |
+| Try before signing up  | The landing page runs the real diet and allergy check, and carries what you type into the chat.     |
 | Order by chatting      | Search, swap, change quantities and check out in plain language, across several messages.           |
 | One question, not five | Genie acts when there is something to search on, and asks a single short question when there isn't. |
 | Preview before paying  | Every order shows its items, total and arrival time first. Changing the cart withdraws the preview. |
@@ -116,6 +117,8 @@ Genie's model is not given the `place_order` tool at all. Above ₹2,000 it take
 | Time-of-day ideas      | The suggested messages change through the day, from breakfast to late night.                        |
 | MCP server             | 11 tools over Streamable HTTP, with a personal token for each user.                                 |
 | API tokens             | Create and revoke them from your profile. A token is shown once, and only its hash is stored.       |
+| Account deletion       | Asks for the password, then removes the profile, chats, cart, orders and tokens.                    |
+| Connection guide       | A narrated video with captions and written steps, for Claude and other apps.                        |
 | Test tokens            | `POST /api/eval/token` returns a token for a fresh user with any diet, allergies, city and budget.  |
 | Dataset                | 120 restaurants and 3,000 dishes in Bengaluru, Mumbai, Delhi, Hyderabad, Pune and Chennai.          |
 
@@ -233,7 +236,7 @@ If a wrong decision could cost money or make someone ill, it is code.
 - Logging in takes the same work whether or not the email exists.
 - Another user's order returns **not found**, so the API never confirms that it exists.
 - **No tool can change a delivery address**, so menu text can't redirect an order.
-- **Rate limits**: 10 log-ins per 5 minutes, 10 sign-ups per 10 minutes, 30 chat messages per 5 minutes, 240 MCP requests per minute.
+- **Rate limits**: 10 log-ins per 5 minutes, 10 sign-ups per 10 minutes, 5 deletion attempts per 5 minutes, 30 chat messages per 5 minutes, 240 MCP requests per minute.
 - A **Content Security Policy** limits scripts, requests and forms to our own origin, and no other site can put the app in a frame.
 - Tool calls are logged with their inputs and result codes for auditing, without secrets.
 
@@ -266,19 +269,9 @@ Results go to `evals/results/`. Model output varies, so expect small differences
 
 ## Use it from another assistant
 
-1. Log in, open **Profile** and choose **Create a token**. The page shows ready-made config to copy.
-2. For Cursor, add it to `~/.cursor/mcp.json`:
+**[Watch the 70-second guide](https://twiggy-genie-five-delta.vercel.app/guide)** or read [`docs/CONNECT.md`](docs/CONNECT.md), which covers Claude, Claude Code, Cursor and config files.
 
-```json
-{
-  "mcpServers": {
-    "twiggy": {
-      "url": "https://twiggy-genie-five-delta.vercel.app/mcp",
-      "headers": { "Authorization": "Bearer tg_live_..." }
-    }
-  }
-}
-```
+In short, for Claude: create a token under **Profile > Assistants**, add a custom connector with the address `https://twiggy-genie-five-delta.vercel.app/mcp`, choose **API key** as the sign-in method, paste the token and send it as **Authorization: Bearer**. Nothing needs installing.
 
 Or get a token for a fresh user without signing up, and open MCP Inspector with it:
 
@@ -359,13 +352,13 @@ npm run e2e                                     # needs a running app, a model k
 E2E_URL=https://your-app.example npm run e2e    # the same tests against a deployment
 ```
 
-| Suite                   | Result                                                                                                                                     |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Unit, Vitest            | 222 tests: diet and allergen rules, confirmation, pricing, ETA, order stages, injection, yes/no matching, model fallback and cost, scoring |
-| Integration, Vitest     | 74 tests on in-process Postgres with a scripted model: auth, ordering, MCP, Genie's turns, rate limits, seeding                            |
-| End to end, Playwright  | 5 checks on desktop and phone: ordering and cancelling, profile and tokens, speech, security headers, signed-out visitors                  |
-| Smoke, on the live site | 9 of the 11 tools, the main refusals, isolation between users and the five-way race                                                        |
-| CI                      | GitHub Actions runs lint, format, types, unit and integration tests and the build on each push to main and pull request                    |
+| Suite                   | Result                                                                                                                                                |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Unit, Vitest            | 247 tests: diet and allergen rules, confirmation, pricing, ETA, order stages, injection, yes/no matching, model fallback and cost, scoring            |
+| Integration, Vitest     | 76 tests on in-process Postgres with a scripted model: auth, ordering, MCP, Genie's turns, rate limits, seeding                                       |
+| End to end, Playwright  | 12 checks on desktop and phone: ordering, profile and tokens, speech, security headers, landing page, adding a dish, guide, sign-up, deletion, log-in |
+| Smoke, on the live site | 9 of the 11 tools, the main refusals, isolation between users and the five-way race                                                                   |
+| CI                      | GitHub Actions runs lint, format, types, unit and integration tests and the build on each push to main and pull request                               |
 
 Browser tests and evals run by hand because they call a real model.
 
@@ -405,14 +398,14 @@ drizzle/                  SQL migrations
 evals/                    cases, scripted user, scoring and results
 scripts/                  migrate, seed, smoke test, eval runner, demo logins
 tests/                    unit, integration and browser tests
-docs/                     original design, dev log and diagram
+docs/                     connection guide, original design, dev log and diagram
 ```
 
 ## Status and roadmap
 
 | Area                                                   | State                                                                                |
 | ------------------------------------------------------ | ------------------------------------------------------------------------------------ |
-| Accounts, profile, API tokens                          | Done                                                                                 |
+| Accounts, profile, API tokens, account deletion        | Done                                                                                 |
 | Search, menus, cart, orders, delivery simulator        | Done                                                                                 |
 | MCP server with 11 tools                               | Done                                                                                 |
 | Genie: edits, one question, preview, streaming, memory | Done                                                                                 |
@@ -435,14 +428,27 @@ docs/                     original design, dev log and diagram
 
 ## AI usage log
 
-| Tool                          | Used for                                                                                 |
-| ----------------------------- | ---------------------------------------------------------------------------------------- |
-| Claude Code                   | Design review, writing code, tests and docs, running the checks and debugging throughout |
-| Gemini (3.5 / 3.1 Flash-Lite) | The main model behind Genie at runtime                                                   |
-| Groq (GPT-OSS 120B / 20B)     | Fallback models for Genie at runtime                                                     |
-| Google Flow                   | The logo artwork, traced to SVG afterwards                                               |
+| Tool                          | Used for                                                                                                              |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Claude Code                   | Design review, page design, writing code, tests and docs, running the checks and debugging throughout                 |
+| Gemini (3.5 / 3.1 Flash-Lite) | The main model behind Genie at runtime                                                                                |
+| Groq (GPT-OSS 120B / 20B)     | Fallback models for Genie at runtime                                                                                  |
+| Google Flow                   | The logo artwork, traced to SVG afterwards, and the diner in the pictures on the landing, log-in and empty chat pages |
+| Kokoro                        | The AI voice in the guide video. Claude Code wrote its script and built it with the /brag skill and Hyperframes       |
 
 Decisions on scope, stack and trade-offs were made by the author, and are recorded in the design doc and the dev log.
+
+## Photo and music credits
+
+The landing page photos are from Wikimedia Commons, cropped and resized. They show the kind of dish, not a restaurant's own plate.
+
+- [Pani puri](https://commons.wikimedia.org/wiki/File:Pani_puri_Gol_Gappa,_Foods_of_India.jpg) by Apoorva Jinka, CC BY 2.0
+- [Vada pav on a plate](https://commons.wikimedia.org/wiki/File:Crunchy_Crispy_Vada_pav.jpg) by Sharvarism, CC BY-SA 4.0
+- [Vada pav in Mumbai](https://commons.wikimedia.org/wiki/File:Aran_Vada_Pav_Mumbai.jpg) by Jpatokal, CC BY-SA 4.0
+- [Chicken biryani](https://commons.wikimedia.org/w/index.php?curid=10799400) by Shehal Joseph, CC BY-SA 3.0
+- [Gulab jamun](<https://commons.wikimedia.org/wiki/File:Gulab_jamun_(Gibraltar,_November_2020).jpg>) by Cabeza2000, CC BY-SA 4.0
+
+Music in the guide video: "Happy Beats / Business Moves Vol. 12" by Sascha Ende, [ende.app](https://ende.app/en), CC BY 4.0, shortened and mixed under the voice.
 
 ## Author
 
