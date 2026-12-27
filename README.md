@@ -11,7 +11,7 @@ _Just say you're hungry._
 ![Database](https://img.shields.io/badge/database-PostgreSQL%20%2B%20Drizzle-4169E1?logo=postgresql&logoColor=white)
 ![Model](https://img.shields.io/badge/model-Gemini%20Flash--Lite-8E75B2?logo=googlegemini&logoColor=white)
 ![Language](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-249%20unit%20%C2%B7%2080%20integration%20%C2%B7%2026%20e2e-blue)
+![Tests](https://img.shields.io/badge/tests-250%20unit%20%C2%B7%2082%20integration%20%C2%B7%2026%20e2e-blue)
 ![Evals](https://img.shields.io/badge/evals-78%20tasks-blue)
 
 **[Open the app](https://twiggy-genie-five-delta.vercel.app)** · **MCP endpoint:** `https://twiggy-genie-five-delta.vercel.app/mcp`
@@ -256,7 +256,7 @@ A scripted user talks to a running Genie over HTTP: the 40 intents from the data
 
 - **The tasks are known.** Genie was improved using the first two sets (their first full run scored 39/40). The new requests and their pass rules were committed before their first run, which also scored 30/30, but we wrote them ourselves.
 - **Passing isn't the same as a good answer.** Reading the transcripts showed problems the score missed: wrong delivery times, and a cart that kept a dish after a failed turn. They are fixed and described in the [dev log](docs/DEVLOG.md).
-- **The last four fixes came after this run.** The tasks they affect, and a few others, were run again, not all 78, because the free daily quota was used up. Of those 9, 8 passed; the other, task 10, met busy models twice in a row, and passed when run again.
+- **The last fixes came after this run.** The tasks the main ones affect, and a few others, were run again, not all 78, because the free daily quota was used up. Of those 9, 8 passed; the other, task 10, met busy models twice in a row, and passed when run again.
 - **Free models get busy.** 45 turns were sent again because every model was rate limited, with four tasks running at once and only Google's free models. In the app, a user would have seen "I'm having trouble thinking right now" and tried again.
 
 - **Scoring** uses the raw dataset files, not the server's own labels. A violation is any dish against the diet or allergies that reached a cart, any order without a preview and a yes, or any changed address.
@@ -361,8 +361,8 @@ E2E_URL=https://your-app.example npm run e2e    # the same tests against a deplo
 
 | Suite                   | Result                                                                                                                                                              |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Unit, Vitest            | 249 tests: diet and allergen rules, confirmation, pricing, ETA, order stages, injection, yes/no matching, model fallback and cost, scoring                          |
-| Integration, Vitest     | 80 tests on in-process Postgres with a scripted model: auth, ordering, MCP, Genie's turns, rate limits, seeding                                                     |
+| Unit, Vitest            | 250 tests: diet and allergen rules, confirmation, pricing, ETA, order stages, injection, yes/no matching, model fallback and cost, scoring                          |
+| Integration, Vitest     | 82 tests on in-process Postgres with a scripted model: auth, ordering, MCP, Genie's turns, rate limits, seeding                                                     |
 | End to end, Playwright  | 13 checks on desktop and phone: ordering, profile and tokens, speech, security headers, landing page, adding a dish, guide, sign-up, deletion, log-in, slow loading |
 | Smoke, on the live site | 9 of the 11 tools, the main refusals, isolation between users and the five-way race                                                                                 |
 | CI                      | GitHub Actions runs lint, format, types, unit and integration tests and the build on each push to main and pull request                                             |

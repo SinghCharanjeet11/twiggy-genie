@@ -203,6 +203,35 @@ describe("ordering", () => {
     expect(outputs.map((o) => o.ok)).toEqual([true, true]);
   });
 
+  it("shows the preview itself when the model adds a dish and forgets to", async () => {
+    const c = await chat();
+    const added = await c.send("order chilli paneer", [
+      { call: "add_to_cart", input: { dish_id: "D0458", quantity: 1 } },
+      { text: "Added Chilli Paneer to your cart." },
+    ]);
+    expect(added.tools).toEqual(["add_to_cart", "preview_order"]);
+    expect(added.reply).toContain("Say yes");
+    expect((await c.send("yes")).tools).toEqual(["place_order"]);
+
+    const claimed = await c.send("order chilli paneer", [
+      { call: "add_to_cart", input: { dish_id: "D0458", quantity: 1 } },
+      { text: "Your order has been placed." },
+    ]);
+    expect(claimed.reply).toContain("nothing has been ordered yet");
+    expect(await c.placed()).toHaveLength(1);
+  });
+
+  it("adds no preview when the model asked something, since a yes would answer that", async () => {
+    const c = await chat();
+    const asked = await c.send("order chilli paneer", [
+      { call: "add_to_cart", input: { dish_id: "D0458", quantity: 1 } },
+      { text: "Added. Would you like noodles too?" },
+    ]);
+    expect(asked.tools).toEqual(["add_to_cart"]);
+    await c.send("yes", [{ text: "Which noodles?" }]);
+    expect(await c.placed()).toHaveLength(0);
+  });
+
   it("no keeps the cart and drops the preview", async () => {
     const c = await chat();
     await c.send("order", ORDER_ONE);

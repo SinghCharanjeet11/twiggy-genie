@@ -403,6 +403,17 @@ async function answerWithModel(
         ? "Here's your order. Say yes and I'll place it."
         : "I couldn't finish that one. Could you say it another way?",
     );
+  } else if (toolsUsed.includes("add_to_cart") && !state.preview && !reply.includes("?")) {
+    // Some models add the dish and stop there. Not after a question: a yes would answer
+    // that question, not the preview.
+    const cart = await viewCart(ctx.db, prompt.customer, ctx.config);
+    if (cart.version !== prompt.cartVersion && cart.items.length) {
+      const preview = await runVisibly(writer, ctx, state, "preview_order", {});
+      const start = CLAIMS_ORDERED.test(reply)
+        ? "To be clear, nothing has been ordered yet."
+        : "Here's your order.";
+      say(writer, preview.ok ? `${start} Say yes and I'll place it.` : preview.error.message);
+    }
   } else if (CLAIMS_ORDERED.test(reply) && !toolsUsed.includes("track_order")) {
     say(writer, "To be clear, nothing has been ordered yet. I place it only after you say yes.");
   }

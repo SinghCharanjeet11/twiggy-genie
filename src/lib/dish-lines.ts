@@ -25,6 +25,13 @@ export function optionsFrom(results: SearchResult["results"]): DishOption[] {
   );
 }
 
+/** Bold marks out, and the narrow or non-breaking spaces and hyphens some models write made plain. */
+const plainText = (line: string) =>
+  line
+    .replaceAll("**", "")
+    .replace(/\s/g, " ")
+    .replace(/[\u2010\u2011]/g, "-");
+
 const has = (line: string, words: string) => {
   const at = line.toLowerCase().indexOf(words.toLowerCase());
   return at >= 0 && !/[\p{L}\d]/u.test(line[at + words.length] ?? "");
@@ -43,7 +50,7 @@ function hasShortName(line: string, name: string) {
  * line then stays plain text instead of offering the wrong dish.
  */
 export function dishInLine(line: string, options: DishOption[]): DishOption | null {
-  const plain = line.replaceAll("**", "");
+  const plain = plainText(line);
   const minutes = Number(/(\d+)\s*min/i.exec(plain)?.[1]);
   let found = options.filter(
     (o) =>
@@ -63,7 +70,7 @@ export function dishInLine(line: string, options: DishOption[]): DishOption | nu
 
 /** Whether the line says more than its card will show, such as why Genie picked the dish. */
 export function saysMore(line: string, o: DishOption): boolean {
-  let rest = line.replaceAll("**", "").toLowerCase();
+  let rest = plainText(line).toLowerCase();
   const short = o.name.replace(/\s*\([^)]*\)$/, "");
   for (const known of [o.name, short, o.restaurant, inr(o.price), `₹${o.price}`])
     rest = rest.replace(known.toLowerCase(), " ");

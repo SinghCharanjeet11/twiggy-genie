@@ -21,6 +21,13 @@ describe("dishes in Genie's list", () => {
     expect(dishInLine(line, [plain])?.id).toBe("D0001");
   });
 
+  it("reads the narrow spaces and hyphens some models write", () => {
+    const line =
+      "**Paneer Butter\u202fMasala** \u2013 Chaat\u00a0House\u202f49 \u2013 ₹231 \u2013 40\u202fmin";
+    expect(dishInLine(line, [plain])?.id).toBe("D0001");
+    expect(saysMore(line, plain)).toBe(false);
+  });
+
   it("prefers the fuller name", () => {
     const line = "Paneer Butter Masala (Regular) from Chaat House 49, ₹231";
     expect(dishInLine(line, [plain, regular])?.id).toBe("D0002");

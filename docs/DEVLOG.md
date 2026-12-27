@@ -97,6 +97,7 @@ Issues found during the build: where each one showed up, what caused it, and wha
 - **"No vegetarian food in Hyderabad":** Hyderabad has 194 open vegetarian dishes without tree nuts, but none under the user's ₹150. Code adds that limit to every search and didn't tell the model. → Results now state the limit used.
 - **Tests:** each has an integration test that failed before its fix.
 - **After the deploy:** 25 of 26 browser tests passed on the live site. In the other, the backup model answered "show me a few dishes I can eat" by searching only for street food and snacks, because the prompt mentions that it is evening. It found nothing for a Jain diet and stopped. → The prompt now says the time of day is never a filter. This lowers the odds; it can't be tested on demand, because the backup only answers when the first models are busy.
+- **Second try, 24 of 26:** the backup model now listed four suitable dishes, but wrote its names with narrow non-breaking spaces, so none got an Add button. In the ordering test it added the dish and never opened the preview. → Those spaces and hyphens are read as ordinary ones, and code opens the preview when a model adds a dish and stops without asking anything. Both have tests that failed first.
 
 ---
 
