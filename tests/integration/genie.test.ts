@@ -3,6 +3,7 @@ import type { LanguageModelV4StreamPart } from "@ai-sdk/provider";
 import { MockLanguageModelV4 } from "ai/test";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { Cooldowns, createFallbackModel } from "@/agent/fallback-model";
 import { MODEL_TOOLS } from "@/agent/tools";
 import { runTurn } from "@/agent/turn";
 import { createEvalUser, pruneEvalUsers } from "@/core/services/auth";
@@ -36,7 +37,7 @@ const usage = {
 
 type Call = { call: string; input: object };
 /** One model response: text, one tool call, or several calls at once. */
-type Step = { text: string } | { fail: true } | Call | Call[];
+type Step = { text: string; stall?: true } | { fail: true } | Call | Call[];
 
 function step(s: Exclude<Step, { fail: true }>): LanguageModelV4StreamPart[] {
   if ("text" in s) {
@@ -69,6 +70,7 @@ function scripted(steps: Step[]) {
       return {
         stream: new ReadableStream<LanguageModelV4StreamPart>({
           start(c) {
+            if ("stall" in next) return parts.slice(0, 2).forEach((p) => c.enqueue(p));
             parts.forEach((p) => c.enqueue(p));
             c.close();
           },
@@ -92,7 +94,8 @@ async function chat(profile: ProfileFields = veg) {
       source: "genie",
       conversationId,
       text,
-      model: () => model,
+      model: () =>
+        createFallbackModel([{ model, firstContentMs: 1000 }], { cooldowns: new Cooldowns() }),
     });
     const chunks: Array<Record<string, unknown>> = [];
     const reader = stream.getReader();
@@ -392,6 +395,14 @@ describe("when every model is down", () => {
       .from(messages)
       .where(eq(messages.conversationId, c.conversationId));
     expect(saved.map((m) => m.role).sort()).toEqual(["assistant", "user"]);
+  });
+
+  it("ends the turn when a reply goes silent partway, and still answers the next one", async () => {
+    const c = await chat();
+    const cut = await c.send("show me some dishes", [{ text: "Here are a few", stall: true }]);
+    expect(cut.reply).toContain("Here are a few");
+    expect(cut.reply).toContain("Nothing was ordered");
+    expect((await c.send("hello again", [{ text: "Hi!" }])).reply).toBe("Hi!");
   });
 
   it("shows what it had already added when the models fail partway", async () => {

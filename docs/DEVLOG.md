@@ -98,6 +98,8 @@ Issues found during the build: where each one showed up, what caused it, and wha
 - **Tests:** each has an integration test that failed before its fix.
 - **After the deploy:** 25 of 26 browser tests passed on the live site. In the other, the backup model answered "show me a few dishes I can eat" by searching only for street food and snacks, because the prompt mentions that it is evening. It found nothing for a Jain diet and stopped. → The prompt now says the time of day is never a filter. This lowers the odds; it can't be tested on demand, because the backup only answers when the first models are busy.
 - **Second try, 24 of 26:** the backup model now listed four suitable dishes, but wrote its names with narrow non-breaking spaces, so none got an Add button. In the ordering test it added the dish and never opened the preview. → Those spaces and hyphens are read as ordinary ones, and code opens the preview when a model adds a dish and stops without asking anything. Both have tests that failed first.
+- **Third try, 25 of 26:** the backup model answered the same request with a question. → The prompt now says that asking to see dishes is enough to search on.
+- **A reply that stopped halfway:** in a local run, a model started its answer and went silent, and the chat stayed locked for over 40 seconds. The time limit only covered the wait for the first words. → A long silence partway now ends the reply, says nothing was ordered, and rests that model for a few minutes. The new test hung before the fix.
 
 ---
 

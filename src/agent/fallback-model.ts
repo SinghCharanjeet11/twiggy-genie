@@ -7,7 +7,10 @@ import { logger } from "@/lib/logger";
 
 export interface Candidate {
   model: LanguageModelV4;
-  /** Give up and try the next model if nothing useful has arrived by then. */
+  /**
+   * Give up and try the next model if nothing useful has arrived by then. Once the answer
+   * has started, a silence this long ends it, so the user isn't left waiting.
+   */
   firstContentMs: number;
 }
 
@@ -99,7 +102,7 @@ function isContent(part: LanguageModelV4StreamPart): boolean {
 /**
  * One LanguageModel made of several. Each call goes to the first healthy model and
  * moves on if it errors or stays silent *before its first content*. After that the
- * user is already reading the answer, so an error is passed through instead.
+ * user is already reading the answer, so an error or a long silence ends it instead.
  *
  * If every model is busy but one says it will be free within `maxWaitMs`, the call waits
  * for that one and tries it once more. A short wait beats asking the user to start over.
@@ -215,9 +218,21 @@ export function createFallbackModel(
               for (const part of buffered) controller.enqueue(part);
             },
             async pull(controller) {
-              const { done, value } = await reader.read();
-              if (done) controller.close();
-              else controller.enqueue(value);
+              let timer: NodeJS.Timeout | undefined;
+              const silence = new Promise<"silent">((resolve) => {
+                timer = setTimeout(() => resolve("silent"), c.firstContentMs);
+              });
+              const next = await Promise.race([reader.read(), silence]);
+              clearTimeout(timer);
+              if (next === "silent") {
+                const error = new NoContentInTime(`went silent for ${c.firstContentMs} ms`);
+                cooldowns.start(c.model.modelId, cooldownFor(error));
+                logger.warn("llm reply stalled partway", { model: c.model.modelId });
+                controller.enqueue({ type: "error", error });
+                controller.close();
+                reader.cancel(error).catch(() => {});
+              } else if (next.done) controller.close();
+              else controller.enqueue(next.value);
             },
             cancel: (reason) => reader.cancel(reason),
           }),

@@ -71,6 +71,29 @@ describe("createFallbackModel", () => {
     expect(served).toEqual(["good"]);
   });
 
+  it("ends a reply that goes silent partway, and rests that model", async () => {
+    const cooldowns = new Cooldowns();
+    let cancelled = false;
+    const stalled = new MockLanguageModelV4({
+      modelId: "stalled",
+      doStream: async () => ({
+        stream: new ReadableStream<LanguageModelV4StreamPart>({
+          start: (c) => hello.slice(0, 3).forEach((p) => c.enqueue(p)),
+          pull: () => new Promise(() => {}),
+          cancel: () => {
+            cancelled = true;
+          },
+        }),
+      }),
+    });
+    const model = createFallbackModel([{ model: stalled, firstContentMs: 30 }], { cooldowns });
+    const parts = await collect((await model.doStream(options)).stream);
+    expect(parts.slice(0, 3)).toEqual(hello.slice(0, 3));
+    expect(parts.slice(3).map((p) => p.type)).toEqual(["error"]);
+    expect(cancelled).toBe(true);
+    expect(cooldowns.isCooling("stalled")).toBe(true);
+  }, 2000);
+
   it("skips a model that is cooling down, then returns to it", async () => {
     let now = 0;
     const bad = failing(503);

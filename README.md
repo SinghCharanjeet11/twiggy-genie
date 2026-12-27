@@ -11,7 +11,7 @@ _Just say you're hungry._
 ![Database](https://img.shields.io/badge/database-PostgreSQL%20%2B%20Drizzle-4169E1?logo=postgresql&logoColor=white)
 ![Model](https://img.shields.io/badge/model-Gemini%20Flash--Lite-8E75B2?logo=googlegemini&logoColor=white)
 ![Language](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-250%20unit%20%C2%B7%2082%20integration%20%C2%B7%2026%20e2e-blue)
+![Tests](https://img.shields.io/badge/tests-251%20unit%20%C2%B7%2083%20integration%20%C2%B7%2026%20e2e-blue)
 ![Evals](https://img.shields.io/badge/evals-78%20tasks-blue)
 
 **[Open the app](https://twiggy-genie-five-delta.vercel.app)** · **MCP endpoint:** `https://twiggy-genie-five-delta.vercel.app/mcp`
@@ -361,8 +361,8 @@ E2E_URL=https://your-app.example npm run e2e    # the same tests against a deplo
 
 | Suite                   | Result                                                                                                                                                              |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Unit, Vitest            | 250 tests: diet and allergen rules, confirmation, pricing, ETA, order stages, injection, yes/no matching, model fallback and cost, scoring                          |
-| Integration, Vitest     | 82 tests on in-process Postgres with a scripted model: auth, ordering, MCP, Genie's turns, rate limits, seeding                                                     |
+| Unit, Vitest            | 251 tests: diet and allergen rules, confirmation, pricing, ETA, order stages, injection, yes/no matching, model fallback and cost, scoring                          |
+| Integration, Vitest     | 83 tests on in-process Postgres with a scripted model: auth, ordering, MCP, Genie's turns, rate limits, seeding                                                     |
 | End to end, Playwright  | 13 checks on desktop and phone: ordering, profile and tokens, speech, security headers, landing page, adding a dish, guide, sign-up, deletion, log-in, slow loading |
 | Smoke, on the live site | 9 of the 11 tools, the main refusals, isolation between users and the five-way race                                                                                 |
 | CI                      | GitHub Actions runs lint, format, types, unit and integration tests and the build on each push to main and pull request                                             |
