@@ -16,8 +16,10 @@ import {
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import type { GenieMessage } from "@/agent/turn";
+import { Diner } from "@/components/diner";
 import type { CartView } from "@/core/services/cart";
 import { api, inr } from "@/lib/api-client";
+import { takeCraving } from "@/lib/craving";
 import { Button, buttonClass, Notice, Wordmark } from "../ui";
 import { CartPanel } from "./cart-panel";
 import { MessageList, textOf } from "./message-list";
@@ -78,9 +80,21 @@ export function GenieApp(props: GenieAppProps) {
   });
   const busy = status === "submitted" || status === "streaming";
 
+  // Also when Genie finishes, because that is when the confirm buttons appear.
   useEffect(() => {
     if (messages.length) bottom.current?.scrollIntoView({ block: "end" });
-  }, [messages]);
+  }, [messages, busy]);
+
+  // Typed on the landing page. It waits in the box: sending it is the user's call.
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      const craving = takeCraving();
+      if (!craving) return;
+      setDraft(craving);
+      input.current?.focus();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
 
   // The same cart can change from an MCP client, so refresh it when the tab comes back.
   useEffect(() => {
@@ -162,7 +176,7 @@ export function GenieApp(props: GenieAppProps) {
             </Link>
             <button
               type="button"
-              className={buttonClass("quiet", "px-3 lg:hidden")}
+              className={buttonClass(cart.item_count ? "primary" : "quiet", "ml-1 px-3 lg:hidden")}
               aria-label={`Cart, ${cart.item_count} items`}
               onClick={() => cartDialog.current?.showModal()}
             >
@@ -173,20 +187,25 @@ export function GenieApp(props: GenieAppProps) {
         </header>
 
         <main className="flex min-h-0 flex-1 flex-col">
-          <div className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-4">
+          <div className="relative min-h-0 flex-1 overflow-x-clip overflow-y-auto overscroll-contain px-4">
             <div className="mx-auto w-full max-w-3xl py-6 text-lg leading-snug">
               {messages.length > 0 && <h1 className="sr-only">Chat with Genie</h1>}
               {messages.length ? (
                 <MessageList
                   messages={messages}
                   busy={busy}
-                  cartVersion={cart.version}
+                  cart={cart}
+                  onCart={setCart}
                   onAnswer={send}
                 />
               ) : (
-                <div className="grid gap-6 pt-[8vh]">
-                  <div>
-                    <h1 className="text-3xl font-bold tracking-tight">
+                <div className="grid gap-x-10 gap-y-6 md:grid-cols-[1fr_17rem] md:items-center md:pt-[8vh]">
+                  <Diner
+                    className="w-44 justify-self-end md:col-start-2 md:row-span-2 md:row-start-1 md:w-full"
+                    sizes="(min-width: 768px) 17rem, 11rem"
+                  />
+                  <div className="md:col-start-1 md:row-start-1 md:self-end">
+                    <h1 className="text-3xl font-bold tracking-tight text-balance">
                       Hi {props.name}, what are you hungry for?
                     </h1>
                     <p className="mt-2 text-muted">
@@ -196,7 +215,7 @@ export function GenieApp(props: GenieAppProps) {
                       </Link>
                     </p>
                   </div>
-                  <ul className="flex flex-wrap gap-2">
+                  <ul className="flex flex-wrap gap-2 md:col-start-1 md:row-start-2 md:self-start">
                     {props.suggestions.map((s) => (
                       <li key={s}>
                         <Button kind="secondary" className="text-left" onClick={() => send(s)}>
@@ -212,7 +231,7 @@ export function GenieApp(props: GenieAppProps) {
                   <Notice tone="error">{readableError(error)}</Notice>
                 </div>
               )}
-              <div ref={bottom} className="h-px" />
+              <div ref={bottom} className="h-px scroll-mb-6" />
             </div>
           </div>
 
@@ -277,14 +296,14 @@ export function GenieApp(props: GenieAppProps) {
       <dialog
         ref={cartDialog}
         aria-label="Cart"
-        className="m-0 mt-auto max-h-[85dvh] w-full max-w-none overflow-y-auto rounded-t-2xl bg-surface p-5 text-ink lg:hidden"
+        className="sheet m-0 mt-auto max-h-[85dvh] w-full max-w-none overflow-y-auto rounded-t-2xl bg-surface p-5 text-ink lg:hidden"
         onClick={(e) => {
           if (e.target === e.currentTarget) e.currentTarget.close();
         }}
       >
         <button
           type="button"
-          className={buttonClass("quiet", "float-right -mt-2 -mr-2 px-3")}
+          className={buttonClass("quiet", "absolute top-3 right-3 px-3")}
           aria-label="Close cart"
           onClick={() => cartDialog.current?.close()}
         >

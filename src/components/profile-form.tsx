@@ -44,18 +44,3 @@ export function ProfileForm({ initial }: { initial: ProfileValues }) {
     </form>
   );
 }
-
-export function LogOutButton() {
-  return (
-    <Button
-      kind="quiet"
-      onClick={async () => {
-        await api("/api/auth/logout", { method: "POST" }).catch(() => null);
-        // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- full load on purpose
-        window.location.assign("/");
-      }}
-    >
-      Log out
-    </Button>
-  );
-}

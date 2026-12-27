@@ -14,6 +14,7 @@ export const RATE_RULES = {
   evalToken: { name: "eval-token", limit: 60, windowSeconds: 600 },
   signup: { name: "signup", limit: 10, windowSeconds: 600 },
   login: { name: "login", limit: 10, windowSeconds: 300 },
+  deleteAccount: { name: "delete-account", limit: 5, windowSeconds: 300 },
   mcp: { name: "mcp", limit: 240, windowSeconds: 60 },
   // Two limits on chat: per user, and per IP because anyone can mint new eval users.
   chatUser: { name: "chat-user", limit: 30, windowSeconds: 300 },

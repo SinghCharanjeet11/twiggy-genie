@@ -27,6 +27,16 @@ export async function GET(req: NextRequest) {
   }
 }
 
+const add = z.object({ dish_id: z.string(), quantity: z.number().int().min(1).max(20) });
+
+export async function POST(req: NextRequest) {
+  try {
+    return await respond(req, "add_to_cart", await readJson(req, add));
+  } catch (err) {
+    return apiError(err);
+  }
+}
+
 const change = z.object({ dish_id: z.string(), quantity: z.number().int().min(0).max(20) });
 
 export async function PATCH(req: NextRequest) {

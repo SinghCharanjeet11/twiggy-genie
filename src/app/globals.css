@@ -14,6 +14,11 @@
   --amber-ink: light-dark(#7a4a00, #f0c274);
   --amber-soft: light-dark(#fdf1d8, #38290f);
   --danger: light-dark(#a92a1c, #ff9c8c);
+  /* The landing page's painted blocks: the same paint by day and by night. */
+  --field: #12502f;
+  --on-field: #f3f6f2;
+  --marigold: #f5b83d;
+  --on-marigold: #17211b;
 }
 
 @theme inline {
@@ -29,6 +34,10 @@
   --color-amber-ink: var(--amber-ink);
   --color-amber-soft: var(--amber-soft);
   --color-danger: var(--danger);
+  --color-field: var(--field);
+  --color-on-field: var(--on-field);
+  --color-marigold: var(--marigold);
+  --color-on-marigold: var(--on-marigold);
   --font-sans: var(--font-anek), var(--font-anek-deva), system-ui, sans-serif;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -64,5 +73,236 @@
   ::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* How big the bite is. Registered as a number so that it can animate. */
+@property --bite {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+
+@layer components {
+  /* The bite from the logo's leaf: three tooth marks cut out of a picture's right edge. */
+  .bite {
+    --bite-y: 30%;
+    mask-image:
+      radial-gradient(
+        ellipse calc(9% * var(--bite)) calc(9% * var(--bite)) at 97% calc(var(--bite-y) - 10%),
+        transparent 97%,
+        #000
+      ),
+      radial-gradient(
+        ellipse calc(11% * var(--bite)) calc(11% * var(--bite)) at 92% calc(var(--bite-y) + 3%),
+        transparent 97%,
+        #000
+      ),
+      radial-gradient(
+        ellipse calc(9% * var(--bite)) calc(9% * var(--bite)) at 98% calc(var(--bite-y) + 16%),
+        transparent 97%,
+        #000
+      );
+    mask-composite: intersect;
+    transition:
+      --bite 350ms var(--ease-out),
+      rotate 600ms var(--ease-out);
+  }
+  @media (hover: hover) {
+    .bite-more:hover .bite {
+      --bite: 1.4;
+    }
+  }
+  /* The hero. --diner is the width of the person, and the words are set around it. */
+  .diner-stage {
+    --diner: min(100cqi, 30rem);
+    container-type: inline-size;
+  }
+  .diner {
+    width: var(--diner);
+    aspect-ratio: 1200 / 1150;
+  }
+  .diner-title {
+    font-size: min(14.4vw, 6rem);
+  }
+  @media (min-width: 64rem) {
+    .diner-stage {
+      --stage: clamp(32rem, calc(100svh - 6.75rem), 52rem);
+      --diner: min(44vw, calc(var(--stage) * 0.95), 42rem);
+      height: var(--stage);
+    }
+    .diner-title {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      width: 100cqi;
+      margin-inline: calc((100% - 100cqi) / 2);
+      column-gap: calc(var(--diner) * 0.43);
+      font-size: min(9vw, calc(var(--stage) * 0.2));
+    }
+    .diner-title span:nth-of-type(odd) {
+      text-align: right;
+    }
+  }
+  /* The old dish stays underneath until the new one has faded in, so she never flickers. */
+  .diner-shot {
+    opacity: 0;
+    transition: opacity 0s 220ms;
+  }
+  .diner-shot[data-shown="true"] {
+    z-index: 1;
+    opacity: 1;
+    transition: opacity 220ms ease-out;
+  }
+  /* The scalloped edge of a street stall's awning. */
+  .awning {
+    mask:
+      radial-gradient(50% 100% at 50% 0, #000 98%, transparent) bottom center / 4.5rem 1.75rem
+        repeat-x,
+      linear-gradient(#000 0 0) top / 100% calc(100% - 1.7rem) no-repeat;
+  }
+  /* A round price sticker with a pinked edge. */
+  .sticker {
+    z-index: 2;
+    rotate: -9deg;
+    background: var(--marigold);
+    clip-path: polygon(
+      50% 0%,
+      57.9% 5.2%,
+      67.1% 3%,
+      72.8% 10.6%,
+      82.1% 11.7%,
+      84.9% 20.8%,
+      93.3% 25%,
+      92.8% 34.4%,
+      99.2% 41.3%,
+      95.5% 50%,
+      99.2% 58.7%,
+      92.8% 65.6%,
+      93.3% 75%,
+      84.9% 79.2%,
+      82.1% 88.3%,
+      72.8% 89.4%,
+      67.1% 97%,
+      57.9% 94.8%,
+      50% 100%,
+      42.1% 94.8%,
+      32.9% 97%,
+      27.2% 89.4%,
+      17.9% 88.3%,
+      15.1% 79.2%,
+      6.7% 75%,
+      7.2% 65.6%,
+      0.8% 58.7%,
+      4.5% 50%,
+      0.8% 41.3%,
+      7.2% 34.4%,
+      6.7% 25%,
+      15.1% 20.8%,
+      17.9% 11.7%,
+      27.3% 10.6%,
+      32.9% 3%,
+      42.1% 5.2%
+    );
+  }
+  /* The same bite, small, out of a menu row that doesn't fit the diner. */
+  .bite-row {
+    --bite: 0;
+    transition:
+      --bite 300ms var(--ease-out),
+      background-color 300ms;
+    mask-image:
+      radial-gradient(circle calc(13px * var(--bite)) at 100% 24%, transparent 97%, #000),
+      radial-gradient(
+        circle calc(15px * var(--bite)) at calc(100% - 7px) 50%,
+        transparent 97%,
+        #000
+      ),
+      radial-gradient(circle calc(13px * var(--bite)) at 100% 76%, transparent 97%, #000);
+    mask-composite: intersect;
+  }
+  .bite-row[data-allowed="false"] {
+    --bite: 1;
+  }
+}
+
+/* Entrances follow the scroll. Where that isn't supported, everything is simply there. */
+@media (prefers-reduced-motion: no-preference) {
+  html:has(#try) {
+    scroll-behavior: smooth;
+  }
+  .diner-in {
+    animation: diner-in 900ms var(--ease-out) backwards;
+  }
+  .sticker {
+    animation: sticker-in 450ms 80ms var(--ease-out) backwards;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .diner-lean {
+      translate: calc(var(--lean-x, 0) * 26px) calc(var(--lean-y, 0) * 12px);
+      transition: translate 500ms var(--ease-out);
+    }
+    .sticker {
+      translate: calc(var(--lean-x, 0) * -22px) calc(var(--lean-y, 0) * -16px);
+      transition: translate 500ms var(--ease-out);
+    }
+  }
+  /* The phone cart slides up from the button that opened it. */
+  .sheet[open] {
+    transition: translate 260ms var(--ease-out);
+    @starting-style {
+      translate: 0 100%;
+    }
+  }
+  @supports (interpolate-size: allow-keywords) {
+    .faq {
+      interpolate-size: allow-keywords;
+    }
+    .faq::details-content {
+      block-size: 0;
+      overflow: clip;
+      transition:
+        block-size 300ms var(--ease-out),
+        content-visibility 300ms allow-discrete;
+    }
+    .faq[open]::details-content {
+      block-size: auto;
+    }
+  }
+  @supports (animation-timeline: view()) {
+    .rise {
+      animation: rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 55%;
+    }
+    .drift {
+      animation: drift linear both;
+      animation-timeline: view();
+    }
+  }
+}
+/* She comes up from behind the counter. */
+@keyframes diner-in {
+  from {
+    transform: translateY(22%);
+  }
+}
+@keyframes sticker-in {
+  from {
+    opacity: 0;
+    transform: scale(0.7) rotate(14deg);
+  }
+}
+/* Movement only, never opacity: a reveal that fails must not leave a blank page. */
+@keyframes rise {
+  from {
+    transform: translateY(var(--rise, 20px));
+  }
+}
+@keyframes drift {
+  from {
+    transform: scale(1.12);
+  }
+  to {
+    transform: scale(1);
   }
 }

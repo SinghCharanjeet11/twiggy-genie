@@ -29,6 +29,30 @@ export function speakable(text: string): string {
     .slice(0, 800);
 }
 
+const NOT_CAUGHT = "I didn't catch that. Tap the mic and try again.";
+
+/** What to tell the user, from a speech recognition error or a getUserMedia error name. */
+export function micProblem(code: string): string {
+  switch (code) {
+    case "not-allowed":
+    case "NotAllowedError":
+      return "Microphone access is blocked. Allow it in your browser's site settings.";
+    case "audio-capture":
+    case "NotFoundError":
+    case "NotReadableError":
+      return "No working microphone found. Check your sound settings, or close other apps using it.";
+    case "no-speech":
+      return "I couldn't hear anything. Check which microphone your computer is using, then try again.";
+    case "network":
+    case "service-not-allowed":
+      return "This browser's speech service isn't available. Try Chrome or Edge, or type instead.";
+    case "aborted":
+      return "";
+    default:
+      return NOT_CAUGHT;
+  }
+}
+
 /**
  * Speech in and out. Sarvam handles Indian accents and Hinglish best; if it isn't
  * configured, runs out of credit or fails, the browser's own engine takes over.
@@ -58,14 +82,19 @@ export function useVoice(cloudAvailable: boolean, onText: (text: string) => void
     const r = new Recogniser();
     r.lang = "en-IN";
     r.interimResults = false;
-    r.onresult = (e) => onText(e.results[0]?.[0]?.transcript ?? "");
-    r.onerror = (e) =>
-      setProblem(
-        e.error === "not-allowed"
-          ? "Microphone access is blocked. Allow it in your browser's site settings."
-          : "I didn't catch that. Tap the mic and try again.",
-      );
-    r.onend = () => setStatus("idle");
+    let settled = false;
+    r.onresult = (e) => {
+      settled = true;
+      onText(e.results[0]?.[0]?.transcript ?? "");
+    };
+    r.onerror = (e) => {
+      settled = true;
+      setProblem(micProblem(e.error));
+    };
+    r.onend = () => {
+      if (!settled) setProblem(NOT_CAUGHT);
+      setStatus("idle");
+    };
     stopRef.current = () => r.stop();
     r.start();
     setStatus("listening");
@@ -75,8 +104,8 @@ export function useVoice(cloudAvailable: boolean, onText: (text: string) => void
     let stream: MediaStream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    } catch {
-      setProblem("Microphone access is blocked. Allow it in your browser's site settings.");
+    } catch (err) {
+      setProblem(micProblem(err instanceof Error ? err.name : ""));
       return;
     }
     const recorder = new MediaRecorder(stream);
@@ -92,7 +121,7 @@ export function useVoice(cloudAvailable: boolean, onText: (text: string) => void
       const res = await fetch("/api/voice/stt", { method: "POST", body: form }).catch(() => null);
       const data = await res?.json().catch(() => null);
       if (res?.ok && data?.text) onText(data.text);
-      else if (res?.ok) setProblem("I didn't catch that. Tap the mic and try again.");
+      else if (res?.ok) setProblem(NOT_CAUGHT);
       else {
         setCloud(false);
         setProblem("Switched to your browser's voice. Tap the mic again.");

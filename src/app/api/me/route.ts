@@ -1,11 +1,19 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { formatProfile } from "@/core/services/profile";
-import { updateProfile } from "@/core/services/auth";
+import { deleteAccount, updateProfile } from "@/core/services/auth";
 import { DomainError } from "@/core/errors";
 import { findUserById, getProfile } from "@/core/repositories/users";
-import { profileUpdateInput } from "@/core/validation";
+import { enforce, RATE_RULES } from "@/core/services/rate-limit";
+import { deleteAccountInput, profileUpdateInput } from "@/core/validation";
 import { getDb } from "@/db/client";
-import { assertSameOrigin, errorResponse, readJson, requireSessionUser } from "@/lib/http";
+import {
+  apiError,
+  assertSameOrigin,
+  errorResponse,
+  readJson,
+  requireSessionUser,
+} from "@/lib/http";
+import { SESSION_COOKIE } from "@/lib/session";
 
 export async function GET(req: NextRequest) {
   try {
@@ -39,5 +47,21 @@ export async function PATCH(req: NextRequest) {
     });
   } catch (err) {
     return errorResponse(err);
+  }
+}
+
+export async function DELETE(req: NextRequest) {
+  try {
+    assertSameOrigin(req);
+    const userId = await requireSessionUser(req);
+    const db = getDb();
+    await enforce(db, RATE_RULES.deleteAccount, userId);
+    const { password } = await readJson(req, deleteAccountInput);
+    await deleteAccount(db, userId, password);
+    const res = NextResponse.json({ ok: true });
+    res.cookies.delete(SESSION_COOKIE);
+    return res;
+  } catch (err) {
+    return apiError(err);
   }
 }

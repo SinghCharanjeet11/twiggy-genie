@@ -27,20 +27,29 @@ export const inputClass =
 export function Field({
   label,
   hint,
+  trailing,
   ...props
-}: InputHTMLAttributes<HTMLInputElement> & { label: string; hint?: string }) {
+}: InputHTMLAttributes<HTMLInputElement> & {
+  label: string;
+  hint?: string;
+  /** A control laid over the right end of the input. */
+  trailing?: ReactNode;
+}) {
   const id = useId();
   return (
     <div className="grid content-start gap-1.5">
       <label htmlFor={id} className="font-medium">
         {label}
       </label>
-      <input
-        {...props}
-        id={id}
-        aria-describedby={hint ? `${id}-hint` : undefined}
-        className={inputClass}
-      />
+      <div className="relative">
+        <input
+          {...props}
+          id={id}
+          aria-describedby={hint ? `${id}-hint` : undefined}
+          className={trailing ? `${inputClass} pr-12` : inputClass}
+        />
+        {trailing}
+      </div>
       {hint && (
         <span id={`${id}-hint`} className="text-sm text-muted">
           {hint}

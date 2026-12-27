@@ -78,6 +78,8 @@ export const loginInput = z.object({
   password: z.string().min(1).max(128),
 });
 
+export const deleteAccountInput = z.object({ password: z.string().min(1).max(128) });
+
 /** Contract from the brief: POST /api/eval/token. Field names must not change. */
 export const evalTokenInput = z.object({
   diet: dietField,

@@ -2,6 +2,7 @@ import { hash, verify } from "@node-rs/argon2";
 import type { Db } from "@/db/client";
 import { randomId } from "@/lib/crypto";
 import { CITY_CENTRES } from "../domain/cities";
+import { isDemoEmail } from "../domain/demo";
 import type { Allergen, City, Diet } from "../domain/types";
 import { DomainError } from "../errors";
 import * as usersRepo from "../repositories/users";
@@ -95,6 +96,19 @@ export async function logIn(
     throw new DomainError("INVALID_CREDENTIALS", "Email or password is incorrect.");
   }
   return toPublic(user);
+}
+
+/** Final: everything stored for the user goes too. The password is asked for again. */
+export async function deleteAccount(db: Db, userId: string, password: string): Promise<void> {
+  const user = await usersRepo.findUserById(db, userId);
+  if (!user) throw new DomainError("UNAUTHORIZED", "Please log in.");
+  if (isDemoEmail(user.email)) {
+    throw new DomainError("FORBIDDEN", "This demo account is shared, so it can't be deleted.");
+  }
+  if (!user.passwordHash || !(await verify(user.passwordHash, password))) {
+    throw new DomainError("INVALID_CREDENTIALS", "That password is incorrect.");
+  }
+  await usersRepo.deleteUser(db, userId);
 }
 
 /**

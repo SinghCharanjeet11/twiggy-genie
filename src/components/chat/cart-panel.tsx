@@ -1,13 +1,13 @@
 "use client";
 
-import { Minus, Plus, Trash2 } from "lucide-react";
+import { Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
 import { useState } from "react";
 import type { CartView } from "@/core/services/cart";
 import { api, inr } from "@/lib/api-client";
 import { Button, Notice } from "../ui";
 
 const step =
-  "grid size-9 place-items-center rounded-md hover:bg-sunken disabled:cursor-not-allowed disabled:opacity-45";
+  "grid size-11 place-items-center rounded-lg transition-colors duration-150 hover:bg-sunken lg:size-9 disabled:cursor-not-allowed disabled:opacity-45";
 
 export function CartPanel({
   cart,
@@ -39,9 +39,10 @@ export function CartPanel({
 
   if (!cart.items.length) {
     return (
-      <div className="grid gap-1">
+      <div className="grid justify-items-center gap-1 py-8 text-center lg:h-full lg:content-center">
+        <ShoppingBag aria-hidden className="mb-2 size-10 stroke-[1.25] text-leaf" />
         <h2 className="text-xl font-semibold">Your cart</h2>
-        <p className="text-muted">
+        <p className="max-w-[30ch] text-balance text-muted">
           Empty for now. Ask for a dish, a cuisine or a budget and Genie fills it in.
         </p>
       </div>
@@ -66,25 +67,27 @@ export function CartPanel({
               <span className="tabular-nums">{inr(i.line_total)}</span>
             </div>
             <div className="flex items-center gap-1">
-              <button
-                type="button"
-                className={step}
-                disabled={locked}
-                aria-label={i.quantity === 1 ? `Remove ${i.name}` : `One less ${i.name}`}
-                onClick={() => run("PATCH", { dish_id: i.dish_id, quantity: i.quantity - 1 })}
-              >
-                {i.quantity === 1 ? <Trash2 className="size-4" /> : <Minus className="size-4" />}
-              </button>
-              <span className="min-w-6 text-center font-medium tabular-nums">{i.quantity}</span>
-              <button
-                type="button"
-                className={step}
-                disabled={locked || i.quantity >= 20}
-                aria-label={`One more ${i.name}`}
-                onClick={() => run("PATCH", { dish_id: i.dish_id, quantity: i.quantity + 1 })}
-              >
-                <Plus className="size-4" />
-              </button>
+              <div className="flex items-center rounded-lg border border-line">
+                <button
+                  type="button"
+                  className={step}
+                  disabled={locked}
+                  aria-label={i.quantity === 1 ? `Remove ${i.name}` : `One less ${i.name}`}
+                  onClick={() => run("PATCH", { dish_id: i.dish_id, quantity: i.quantity - 1 })}
+                >
+                  {i.quantity === 1 ? <Trash2 className="size-4" /> : <Minus className="size-4" />}
+                </button>
+                <span className="min-w-6 text-center font-medium tabular-nums">{i.quantity}</span>
+                <button
+                  type="button"
+                  className={step}
+                  disabled={locked || i.quantity >= 20}
+                  aria-label={`One more ${i.name}`}
+                  onClick={() => run("PATCH", { dish_id: i.dish_id, quantity: i.quantity + 1 })}
+                >
+                  <Plus className="size-4" />
+                </button>
+              </div>
               {!i.allowed_for_you && (
                 <span className="ml-2 text-danger">Not safe for your profile</span>
               )}

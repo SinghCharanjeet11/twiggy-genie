@@ -1,10 +1,12 @@
 "use client";
 
+import { ChevronDown } from "lucide-react";
 import { ALLERGENS, CITIES, type Allergen, type Diet } from "@/core/domain/types";
 import { Field, inputClass } from "./ui";
 
 export interface ProfileValues {
-  diet: Diet;
+  /** Empty until chosen: a preselected diet or city is easy to miss when signing up. */
+  diet: Diet | "";
   allergens: Allergen[];
   city: string;
   addressLine: string;
@@ -19,7 +21,7 @@ const DIET_LABELS: Record<Diet, string> = {
 };
 
 const chip =
-  "flex min-h-11 cursor-pointer items-center rounded-lg border border-line px-3 transition-colors duration-150 has-checked:border-leaf has-checked:bg-leaf has-checked:text-on-leaf has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-leaf";
+  "flex min-h-11 cursor-pointer items-center rounded-lg border border-line bg-surface px-3 transition-colors duration-150 has-checked:border-leaf has-checked:bg-leaf has-checked:text-on-leaf has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-leaf";
 
 export function ProfileFields({
   value,
@@ -39,6 +41,7 @@ export function ProfileFields({
               <input
                 type="radio"
                 name="diet"
+                required
                 className="sr-only"
                 checked={value.diet === d}
                 onChange={() => set({ diet: d })}
@@ -74,15 +77,25 @@ export function ProfileFields({
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="grid content-start gap-1.5">
           <span className="font-medium">City</span>
-          <select
-            className={inputClass}
-            value={value.city}
-            onChange={(e) => set({ city: e.target.value })}
-          >
-            {CITIES.map((c) => (
-              <option key={c}>{c}</option>
-            ))}
-          </select>
+          <span className="relative">
+            <select
+              className={`${inputClass} appearance-none pr-10`}
+              required
+              value={value.city}
+              onChange={(e) => set({ city: e.target.value })}
+            >
+              <option value="" disabled>
+                Choose your city
+              </option>
+              {CITIES.map((c) => (
+                <option key={c}>{c}</option>
+              ))}
+            </select>
+            <ChevronDown
+              aria-hidden
+              className="pointer-events-none absolute top-3 right-3 size-5 text-muted"
+            />
+          </span>
         </label>
         <Field
           label="Budget per order (optional)"

@@ -1,6 +1,10 @@
 import type { GenieMessage } from "@/agent/turn";
 import type { GenieToolOutput } from "@/agent/tools";
+import type { CartView } from "@/core/services/cart";
+import type { SearchResult } from "@/core/services/catalog";
 import type { OrderView, PreviewView } from "@/core/services/orders";
+import { dishInLine, optionsFrom, saysMore } from "@/lib/dish-lines";
+import { DishRow } from "./dish-row";
 import { ConfirmButtons, OrderCard, PreviewCard } from "./order-cards";
 import { RichText } from "./rich-text";
 import { ToolTrace, type TraceCall } from "./tool-trace";
@@ -36,12 +40,14 @@ const dataOf = <T,>(c: TraceCall) => (c.output as { data: T }).data;
 export function MessageList({
   messages,
   busy,
-  cartVersion,
+  cart,
+  onCart,
   onAnswer,
 }: {
   messages: GenieMessage[];
   busy: boolean;
-  cartVersion: number;
+  cart: CartView;
+  onCart: (cart: CartView) => void;
   onAnswer: (text: string) => void;
 }) {
   // Only the newest card of each order is live, so one order never opens two streams.
@@ -50,6 +56,28 @@ export function MessageList({
     for (const c of callsOf(m))
       if (succeeded(c, "place_order", "track_order", "cancel_order"))
         newestCard.set(dataOf<OrderView>(c).order_id, c.id);
+
+  // Genie may name a dish it found a few messages ago, so earlier results count too.
+  const options = messages.flatMap((m) =>
+    callsOf(m).flatMap((c) =>
+      succeeded(c, "search_restaurants") ? optionsFrom(dataOf<SearchResult>(c).results) : [],
+    ),
+  );
+  const dishRow = (line: string, key: number) => {
+    const dish = dishInLine(line, options);
+    return (
+      dish && (
+        <DishRow
+          key={key}
+          dish={dish}
+          note={saysMore(line, dish) ? line.replaceAll("**", "") : undefined}
+          quantity={cart.items.find((i) => i.dish_id === dish.id)?.quantity ?? 0}
+          disabled={busy}
+          onCart={onCart}
+        />
+      )
+    );
+  };
 
   return (
     <ol className="grid gap-6">
@@ -76,7 +104,7 @@ export function MessageList({
         return (
           <li key={m.id} className="grid max-w-[38rem] gap-3">
             <ToolTrace calls={calls} live={live} />
-            {text && <RichText text={text} />}
+            {text && <RichText text={text} item={dishRow} />}
             {live && !text && !calls.length && <Thinking />}
             {preview && <PreviewCard preview={dataOf<PreviewView>(preview)} />}
             {order && (
@@ -88,13 +116,20 @@ export function MessageList({
             {isLast &&
               !busy &&
               confirm &&
-              (confirm.cart_version === cartVersion ? (
-                <ConfirmButtons
-                  total={confirm.total}
-                  second={confirm.second}
-                  disabled={busy}
-                  onAnswer={onAnswer}
-                />
+              (confirm.cart_version === cart.version ? (
+                <div className="grid gap-2">
+                  {!preview && !confirm.second && cart.restaurant && (
+                    <p className="text-muted">
+                      Your order from {cart.restaurant.name} is still waiting for your yes.
+                    </p>
+                  )}
+                  <ConfirmButtons
+                    total={confirm.total}
+                    second={confirm.second}
+                    disabled={busy}
+                    onAnswer={onAnswer}
+                  />
+                </div>
               ) : (
                 <p className="text-muted">
                   Your cart changed since this preview. Use “Review order” to see the new total.

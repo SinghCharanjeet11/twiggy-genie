@@ -1,5 +1,6 @@
 import type { Db } from "@/db/client";
 import { API_TOKEN_PREFIX, newApiToken, sha256Hex } from "@/lib/crypto";
+import { DomainError } from "../errors";
 import * as tokensRepo from "../repositories/tokens";
 
 /**
@@ -11,7 +12,14 @@ import * as tokensRepo from "../repositories/tokens";
 /** Returns the raw token. This is the only time it exists outside the client. */
 export async function issueApiToken(db: Db, userId: string, label: string): Promise<string> {
   const token = newApiToken();
-  await tokensRepo.insertToken(db, { userId, tokenHash: sha256Hex(token), label });
+  try {
+    await tokensRepo.insertToken(db, { userId, tokenHash: sha256Hex(token), label });
+  } catch (err) {
+    // Foreign key violation: the account was deleted while a session for it was still open.
+    const { code, cause } = err as { code?: string; cause?: { code?: string } };
+    if ((code ?? cause?.code) === "23503") throw new DomainError("UNAUTHORIZED", "Please log in.");
+    throw err;
+  }
   return token;
 }
 

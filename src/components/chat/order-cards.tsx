@@ -127,11 +127,11 @@ export function OrderCard({ initial, live }: { initial: OrderView; live: boolean
               <li
                 key={s.status}
                 aria-current={current ? "step" : undefined}
-                className={`flex items-center gap-2.5 transition-colors duration-200 ${s.reached ? "text-ink" : "text-muted"} ${current ? "font-semibold" : ""}`}
+                className={`relative flex items-center gap-2.5 transition-colors not-last:before:absolute not-last:before:top-1/2 not-last:before:left-[4px] not-last:before:h-[calc(100%+0.375rem)] not-last:before:w-0.5 not-last:before:bg-line duration-200 ${s.reached ? "text-ink" : "text-muted"} ${current ? "font-semibold" : ""}`}
               >
                 <span
                   aria-hidden
-                  className={`size-2.5 rounded-full border-2 transition-colors duration-200 ${s.reached ? "border-leaf bg-leaf" : "border-muted"}`}
+                  className={`relative size-2.5 rounded-full border-2 transition-colors duration-200 ${s.reached ? "border-leaf bg-leaf" : "border-muted bg-surface"}`}
                 />
                 {STEPS[s.status]}
                 {s.reached && (

@@ -1,11 +1,15 @@
+import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { DEMO_EMAILS } from "@/core/domain/demo";
 import { DomainError, type ErrorCode } from "@/core/errors";
-import { createEvalUser, updateProfile } from "@/core/services/auth";
+import { createEvalUser, deleteAccount, signUp, updateProfile } from "@/core/services/auth";
 import { addToCart, clearCart, updateCartItem, viewCart } from "@/core/services/cart";
 import { getMenu, searchRestaurants, type SearchFilters } from "@/core/services/catalog";
 import { loadCustomer, type ServiceConfig } from "@/core/services/context";
 import { cancelOrder, placeOrder, previewOrder, trackOrder } from "@/core/services/orders";
+import { issueApiToken, resolveApiToken } from "@/core/services/tokens";
 import type { Db } from "@/db/client";
+import { orderPreviews, orders, users } from "@/db/schema";
 import { createTestDb } from "../helpers/test-db";
 
 /**
@@ -378,5 +382,57 @@ describe("tracking and cancelling", () => {
     expect(await codeOf(trackOrder(db, stranger, order.order_id, config))).toBe("ORDER_NOT_FOUND");
     expect(await codeOf(cancelOrder(db, stranger, order.order_id, config))).toBe("ORDER_NOT_FOUND");
     expect(await codeOf(trackOrder(db, stranger, "not-a-uuid", config))).toBe("ORDER_NOT_FOUND");
+  });
+});
+
+describe("deleting an account", () => {
+  const password = "correct horse battery";
+  const newAccount = (email: string) =>
+    signUp(db, {
+      name: "Diner",
+      email,
+      password,
+      profile: { diet: "veg", allergens: [], city: "Bengaluru" },
+    });
+
+  it("needs the right password, then removes orders, cart and tokens but nobody else's", async () => {
+    const [leaving, staying] = await Promise.all(
+      ["leaving@example.com", "staying@example.com"].map(async (email) => {
+        const user = await newAccount(email);
+        const customer = await loadCustomer(db, user.id);
+        await addToCart(db, customer, { dishId: "D0451", quantity: 1 }, config);
+        const { confirmation_id } = await previewOrder(db, customer, config);
+        await placeOrder(
+          db,
+          customer,
+          { confirmationId: confirmation_id, confirmHighValue: false },
+          config,
+        );
+        await addToCart(db, customer, { dishId: "D0451", quantity: 1 }, config);
+        return { id: user.id, token: await issueApiToken(db, user.id, "test") };
+      }),
+    );
+
+    expect(await codeOf(deleteAccount(db, leaving!.id, "wrong password"))).toBe(
+      "INVALID_CREDENTIALS",
+    );
+    expect(await resolveApiToken(db, leaving!.token)).toBeTruthy();
+
+    await deleteAccount(db, leaving!.id, password);
+    expect(await resolveApiToken(db, leaving!.token)).toBeNull();
+    expect(await db.$count(users, eq(users.id, leaving!.id))).toBe(0);
+    // A browser still signed in to the deleted account.
+    expect(await codeOf(issueApiToken(db, leaving!.id, "late"))).toBe("UNAUTHORIZED");
+    expect(await db.$count(orders, eq(orders.userId, leaving!.id))).toBe(0);
+    expect(await db.$count(orderPreviews, eq(orderPreviews.userId, leaving!.id))).toBe(0);
+
+    expect(await resolveApiToken(db, staying!.token)).toBeTruthy();
+    expect(await db.$count(orders, eq(orders.userId, staying!.id))).toBe(1);
+  });
+
+  it("refuses for the shared demo accounts, even with the right password", async () => {
+    const demo = await newAccount(DEMO_EMAILS.asha);
+    expect(await codeOf(deleteAccount(db, demo.id, password))).toBe("FORBIDDEN");
+    expect(await db.$count(users, eq(users.id, demo.id))).toBe(1);
   });
 });

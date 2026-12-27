@@ -59,6 +59,10 @@ export async function updateProfile(
 }
 
 /** Carts, orders, tokens and conversations go with the user (ON DELETE CASCADE). */
+export async function deleteUser(db: Db, userId: string): Promise<void> {
+  await db.delete(users).where(eq(users.id, userId));
+}
+
 export async function deleteEvalUsersBefore(db: Db, cutoff: Date): Promise<number> {
   const rows = await db
     .delete(users)
