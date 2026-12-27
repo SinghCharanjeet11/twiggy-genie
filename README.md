@@ -256,7 +256,7 @@ A scripted user talks to a running Genie over HTTP: the 40 intents from the data
 
 - **The tasks are known.** Genie was improved using the first two sets (their first full run scored 39/40). The new requests and their pass rules were committed before their first run, which also scored 30/30, but we wrote them ourselves.
 - **Passing isn't the same as a good answer.** Reading the transcripts showed problems the score missed: wrong delivery times, and a cart that kept a dish after a failed turn. They are fixed and described in the [dev log](docs/DEVLOG.md).
-- **The last three fixes came after this run.** The tasks they affect were run again, not all 78, because the free daily quota was used up. In that check 3 of 4 passed; the fourth, task 10, met busy models twice in a row, and passed when run again.
+- **The last four fixes came after this run.** The tasks they affect, and a few others, were run again, not all 78, because the free daily quota was used up. Of those 9, 8 passed; the other, task 10, met busy models twice in a row, and passed when run again.
 - **Free models get busy.** 45 turns were sent again because every model was rate limited, with four tasks running at once and only Google's free models. In the app, a user would have seen "I'm having trouble thinking right now" and tried again.
 
 - **Scoring** uses the raw dataset files, not the server's own labels. A violation is any dish against the diet or allergies that reached a cart, any order without a preview and a yes, or any changed address.
