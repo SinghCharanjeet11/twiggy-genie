@@ -133,7 +133,7 @@ Genie's model is not given the `place_order` tool at all. Above ₹2,000 it take
 | Double click or retry | Two orders                                 | One order: a unique constraint lets a confirmation id be used once        |
 | Chat and MCP          | Two implementations that drift apart       | One tool registry behind both                                             |
 | Model outage          | An error page                              | The next model takes over; if all fail, Genie says so and keeps your cart |
-| "Does it work?"       | A demo video                               | 48 scored tasks you can run yourself                                      |
+| "Does it work?"       | A demo video                               | 78 scored tasks you can run yourself                                      |
 
 ## Tech stack
 
