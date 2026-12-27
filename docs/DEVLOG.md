@@ -100,6 +100,7 @@ Issues found during the build: where each one showed up, what caused it, and wha
 - **Second try, 24 of 26:** the backup model now listed four suitable dishes, but wrote its names with narrow non-breaking spaces, so none got an Add button. In the ordering test it added the dish and never opened the preview. → Those spaces and hyphens are read as ordinary ones, and code opens the preview when a model adds a dish and stops without asking anything. Both have tests that failed first.
 - **Third try, 25 of 26:** the backup model answered the same request with a question. → The prompt now says that asking to see dishes is enough to search on.
 - **A reply that stopped halfway:** in a local run, a model started its answer and went silent, and the chat stayed locked for over 40 seconds. The time limit only covered the wait for the first words. → A long silence partway now ends the reply, says nothing was ordered, and rests that model for a few minutes. The new test hung before the fix.
+- **Fourth try, 25 of 26:** the dish list passed. The ordering test failed because the backup model ended with "Ready to preview?", and code skipped the preview after any question. → It now opens the preview when the only question is whether to go on. After any other question it still doesn't, because a yes would mean something else.
 
 ---
 

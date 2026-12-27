@@ -224,11 +224,25 @@ describe("ordering", () => {
     expect(await c.placed()).toHaveLength(1);
   });
 
-  it("adds no preview when the model asked something, since a yes would answer that", async () => {
+  it("shows the preview when the model only asks whether to go on", async () => {
     const c = await chat();
     const asked = await c.send("order chilli paneer", [
       { call: "add_to_cart", input: { dish_id: "D0458", quantity: 1 } },
-      { text: "Added. Would you like noodles too?" },
+      { text: "Added **Chilli Paneer**, ₹272. Your total is ₹272. Ready to preview?" },
+    ]);
+    expect(asked.tools).toEqual(["add_to_cart", "preview_order"]);
+  });
+
+  it.each([
+    "Added. Would you like noodles too?",
+    "Added. Want noodles as well? Ready to preview?",
+    "Added. Shall I add a drink or place it?",
+    "Added. Which place do you prefer?",
+  ])("adds no preview when a yes would answer something else: %s", async (text) => {
+    const c = await chat();
+    const asked = await c.send("order chilli paneer", [
+      { call: "add_to_cart", input: { dish_id: "D0458", quantity: 1 } },
+      { text },
     ]);
     expect(asked.tools).toEqual(["add_to_cart"]);
     await c.send("yes", [{ text: "Which noodles?" }]);

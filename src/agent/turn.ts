@@ -311,6 +311,16 @@ async function explainCutOff(
 const CLAIMS_ORDERED =
   /\b(?:order (?:is|has been|was) (?:now )?(?:placed|confirmed)|(?:i have|i've|i) placed (?:the|your) order)\b/i;
 
+/** Whether a yes to this reply could only mean "go on with the order". */
+function onlyAsksToGoOn(reply: string): boolean {
+  const questions = reply.match(/[^.?!\n]*\?/g) ?? [];
+  return questions.every((q) =>
+    /^\W*(?:(?:are you )?ready to|(?:shall|should|can) i|(?:do you )?want (?:me )?to|would you like (?:me )?to) (?:see (?:the |your )?)?(?:preview|review|confirm|place|check ?out)(?: (?:it|this|the order|your order|the preview|now))*\W*$/i.test(
+      q,
+    ),
+  );
+}
+
 async function answerWithModel(
   writer: Writer,
   input: TurnInput,
@@ -403,9 +413,9 @@ async function answerWithModel(
         ? "Here's your order. Say yes and I'll place it."
         : "I couldn't finish that one. Could you say it another way?",
     );
-  } else if (toolsUsed.includes("add_to_cart") && !state.preview && !reply.includes("?")) {
-    // Some models add the dish and stop there. Not after a question: a yes would answer
-    // that question, not the preview.
+  } else if (toolsUsed.includes("add_to_cart") && !state.preview && onlyAsksToGoOn(reply)) {
+    // Some models add the dish and stop there. Not after any other question: a yes would
+    // answer that question, not the preview.
     const cart = await viewCart(ctx.db, prompt.customer, ctx.config);
     if (cart.version !== prompt.cartVersion && cart.items.length) {
       const preview = await runVisibly(writer, ctx, state, "preview_order", {});
