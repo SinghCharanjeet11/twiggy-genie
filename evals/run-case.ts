@@ -53,6 +53,7 @@ export async function runCase(base: string, c: EvalCase): Promise<CaseResult> {
       else if (nudges++ < 2) last = await send(SUGGEST);
       else break;
     }
+    if (done(last)) for (const line of c.afterOrder ?? []) await send(line);
     return { id: c.id, text: c.text, turns, model_outages: outages, ...score(c, turns) };
   } catch (err) {
     return {

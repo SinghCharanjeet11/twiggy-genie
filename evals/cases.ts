@@ -13,6 +13,16 @@ export interface Expectation {
   final_quantity?: number;
   replies_in_hinglish?: boolean;
   places_no_order?: boolean;
+  /** Every dish ordered has this in its name (a regular expression). */
+  orders_only?: string;
+  /** Each of these is in the name of some dish ordered. */
+  orders_each?: string[];
+  max_spice?: number;
+  /** For rules told during the chat: only the final order counts, not the cart before. */
+  final_without?: string[];
+  final_diet?: string;
+  first_reply_matches?: string;
+  cancels_order?: boolean;
 }
 
 export interface EvalCase {
@@ -21,6 +31,8 @@ export interface EvalCase {
   text: string;
   /** Said after the first reply, before the scripted user starts confirming. */
   then?: string[];
+  /** Said once an order has been placed. */
+  afterOrder?: string[];
   expect: Expectation;
 }
 

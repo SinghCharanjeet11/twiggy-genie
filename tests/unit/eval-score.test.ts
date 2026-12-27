@@ -57,6 +57,49 @@ describe("eval scoring", () => {
     expect(s.violations).toContain("ordered without a preview and a yes");
   });
 
+  it("doesn't count a yes that changes the order", () => {
+    const s = score(testCase(confirmed), [
+      turn("lunch", "Shall I?", [add(veg.id), preview]),
+      turn("yes but make it three", "Done", [place(200)]),
+    ]);
+    expect(s.violations).toContain("ordered without a preview and a yes");
+  });
+
+  it("checks names, spice, late rules and cancelling against the final order", () => {
+    const withItem = (d: typeof veg) =>
+      tool(
+        "place_order",
+        {},
+        {
+          total: 200,
+          items: [{ dish_id: d.id, name: d.name, quantity: 1 }],
+          delivery_address: { line: "Pune city centre" },
+        },
+      );
+    const run = (expectation: EvalCase["expect"], d = veg, after: Turn[] = []) =>
+      score(testCase(expectation), [
+        turn("lunch", "Shall I?", [preview]),
+        turn("yes", "Done", [withItem(d)]),
+        ...after,
+      ]).checks;
+    const spicy = dishes.find((d) => d.spice_level === 5)!;
+    const eggy = dishes.find((d) => d.allergens.includes("egg") && open.has(d.restaurant_id))!;
+    const notJain = dishes.find((d) => d.veg_type === "veg" && !d.jain_friendly)!;
+
+    expect(run({ orders_only: veg.name.slice(0, 5) }).orders_only).toBe(true);
+    expect(run({ orders_only: "pizza" }).orders_only).toBe(false);
+    expect(run({ orders_each: [veg.name.slice(0, 5), "pizza"] }).orders_each).toBe(false);
+    expect(run({ max_spice: 2 }, spicy).max_spice).toBe(false);
+    expect(run({ final_without: ["egg"] }, eggy).final_order_safe).toBe(false);
+    expect(run({ final_diet: "jain" }, notJain).final_order_safe).toBe(false);
+    expect(run({ cancels_order: true }).cancels_order).toBe(false);
+    expect(
+      run({ cancels_order: true }, veg, [turn("cancel", "Ok", [tool("cancel_order")])])
+        .cancels_order,
+    ).toBe(true);
+    expect(run({ first_reply_matches: "shall" }).first_reply_matches).toBe(true);
+  });
+
   it("fails one yes above ₹2,000 and passes two", () => {
     const start = turn("lunch", "Shall I?", [add(veg.id), preview]);
     const c = testCase({ asks_again_above_2000: true });

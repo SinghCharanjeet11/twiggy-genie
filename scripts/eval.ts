@@ -1,21 +1,25 @@
 /**
  * Runs Genie end to end against a running server and scores every task.
  *
- *   npm run eval                                        # the 40 intents and our own cases, localhost
+ *   npm run eval                                        # the 40 intents our own cases and the new requests
  *   npm run eval -- --target https://your-app.vercel.app
+ *   npm run eval -- --set new                           # only the 30 new requests
  *   npm run eval -- --only 1,5,hinglish --verbose
  *
- * Writes evals/results/<time>.json (full transcripts) and evals/results/latest.md.
+ * Writes evals/results/<time>.json (full transcripts) and evals/results/latest.md,
+ * or latest-<set>.md when only one set runs.
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { DATASET_CASES, OWN_CASES, type EvalCase } from "../evals/cases";
+import { NEW_CASES } from "../evals/new-requests";
 import { runCase, type CaseResult } from "../evals/run-case";
 
 const { values: args } = parseArgs({
   options: {
     target: { type: "string", default: "http://localhost:3000" },
     only: { type: "string" },
+    set: { type: "string" },
     concurrency: { type: "string", default: "3" },
     verbose: { type: "boolean", default: false },
   },
@@ -133,16 +137,23 @@ function withoutListings(_key: string, value: unknown) {
 
 async function main() {
   const only = args.only?.split(",");
-  const pick = (cs: EvalCase[]) => (only ? cs.filter((c) => only.includes(c.id)) : cs);
-  const dataset = pick(DATASET_CASES);
-  const own = pick(OWN_CASES);
-  console.log(`${dataset.length + own.length} tasks against ${base}\n`);
-
-  const results = await pool([...dataset, ...own], Number(args.concurrency));
-  const groups: Array<[string, CaseResult[]]> = [
-    ["Dataset intents", results.slice(0, dataset.length)],
-    ["Our own cases", results.slice(dataset.length)],
+  const sets: Array<[key: string, label: string, cases: EvalCase[]]> = [
+    ["dataset", "Dataset intents", DATASET_CASES],
+    ["own", "Our own cases", OWN_CASES],
+    ["new", "New requests", NEW_CASES],
   ];
+  if (args.set && !sets.some(([key]) => key === args.set)) throw new Error(`No set "${args.set}".`);
+  const cases = sets
+    .filter(([key]) => !args.set || key === args.set)
+    .flatMap(([, , cs]) => cs)
+    .filter((c) => !only || only.includes(c.id));
+  console.log(`${cases.length} tasks against ${base}\n`);
+
+  const results = await pool(cases, Number(args.concurrency));
+  const groups = sets.map(([, label, cs]): [string, CaseResult[]] => [
+    label,
+    results.filter((r) => cs.some((c) => c.id === r.id)),
+  ]);
   const summary = summarise(results);
   const md = markdown(
     groups.filter(([, rs]) => rs.length),
@@ -157,7 +168,7 @@ async function main() {
       `evals/results/${stamp}.json`,
       JSON.stringify({ target: base, summary, results }, withoutListings, 1),
     );
-    writeFileSync("evals/results/latest.md", md);
+    writeFileSync(`evals/results/latest${args.set ? `-${args.set}` : ""}.md`, md);
   }
   if (summary.violations) process.exitCode = 1;
 }
