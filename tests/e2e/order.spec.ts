@@ -314,6 +314,21 @@ test("an account can be deleted with its password, a demo account can't", async 
   await expect(page.getByRole("button", { name: "Delete my account" })).toHaveCount(0);
 });
 
+test("text typed before the page has finished loading is kept", async ({ page }) => {
+  await page.route("**/*.js*", async (route) => {
+    await new Promise((done) => setTimeout(done, 2000));
+    await route.continue();
+  });
+  await page.goto("/login", { waitUntil: "commit" });
+  const submit = page.getByRole("button", { name: "Log in" });
+  await page.getByLabel("Email").fill("nobody@example.com");
+  await page.getByLabel("Password", { exact: true }).fill("wrong-password");
+  await expect(submit).toBeDisabled();
+  await submit.click();
+  await expect(page.locator("form").getByRole("alert")).toBeVisible();
+  await expect(page.getByLabel("Email")).toHaveValue("nobody@example.com");
+});
+
 test("signed-out visitors are sent to log in, and wrong passwords are explained", async ({
   page,
 }) => {

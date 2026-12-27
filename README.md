@@ -11,7 +11,7 @@ _Just say you're hungry._
 ![Database](https://img.shields.io/badge/database-PostgreSQL%20%2B%20Drizzle-4169E1?logo=postgresql&logoColor=white)
 ![Model](https://img.shields.io/badge/model-Gemini%20Flash--Lite-8E75B2?logo=googlegemini&logoColor=white)
 ![Language](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-247%20unit%20%C2%B7%2076%20integration%20%C2%B7%2024%20e2e-blue)
+![Tests](https://img.shields.io/badge/tests-247%20unit%20%C2%B7%2076%20integration%20%C2%B7%2026%20e2e-blue)
 ![Evals](https://img.shields.io/badge/evals-48%20tasks-blue)
 
 **[Open the app](https://twiggy-genie-five-delta.vercel.app)** · **MCP endpoint:** `https://twiggy-genie-five-delta.vercel.app/mcp`
@@ -352,13 +352,13 @@ npm run e2e                                     # needs a running app, a model k
 E2E_URL=https://your-app.example npm run e2e    # the same tests against a deployment
 ```
 
-| Suite                   | Result                                                                                                                                                |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Unit, Vitest            | 247 tests: diet and allergen rules, confirmation, pricing, ETA, order stages, injection, yes/no matching, model fallback and cost, scoring            |
-| Integration, Vitest     | 76 tests on in-process Postgres with a scripted model: auth, ordering, MCP, Genie's turns, rate limits, seeding                                       |
-| End to end, Playwright  | 12 checks on desktop and phone: ordering, profile and tokens, speech, security headers, landing page, adding a dish, guide, sign-up, deletion, log-in |
-| Smoke, on the live site | 9 of the 11 tools, the main refusals, isolation between users and the five-way race                                                                   |
-| CI                      | GitHub Actions runs lint, format, types, unit and integration tests and the build on each push to main and pull request                               |
+| Suite                   | Result                                                                                                                                                              |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Unit, Vitest            | 247 tests: diet and allergen rules, confirmation, pricing, ETA, order stages, injection, yes/no matching, model fallback and cost, scoring                          |
+| Integration, Vitest     | 76 tests on in-process Postgres with a scripted model: auth, ordering, MCP, Genie's turns, rate limits, seeding                                                     |
+| End to end, Playwright  | 13 checks on desktop and phone: ordering, profile and tokens, speech, security headers, landing page, adding a dish, guide, sign-up, deletion, log-in, slow loading |
+| Smoke, on the live site | 9 of the 11 tools, the main refusals, isolation between users and the five-way race                                                                                 |
+| CI                      | GitHub Actions runs lint, format, types, unit and integration tests and the build on each push to main and pull request                                             |
 
 Browser tests and evals run by hand because they call a real model.
 

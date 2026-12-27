@@ -19,9 +19,6 @@ const DEMOS = [
 const never = () => () => undefined;
 
 export function AuthForm({ mode }: { mode: "login" | "signup" }) {
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const [profile, setProfile] = useState<ProfileValues>({
     diet: "",
     allergens: [],
@@ -33,14 +30,20 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const [busy, setBusy] = useState(false);
   const signup = mode === "signup";
   const craving = useSyncExternalStore(never, peekCraving, () => "");
+  // Until the scripts have loaded, a press would only reload the page.
+  const ready = useSyncExternalStore(
+    never,
+    () => true,
+    () => false,
+  );
 
-  async function submit(credentials: { email: string; password: string }) {
+  async function submit(credentials: { name?: string; email: string; password: string }) {
     setBusy(true);
     setError("");
     try {
       await api(`/api/auth/${mode}`, {
         method: "POST",
-        body: signup ? { name, ...credentials, profile: toProfileBody(profile) } : credentials,
+        body: signup ? { ...credentials, profile: toProfileBody(profile) } : credentials,
       });
       // A full load, so nothing rendered for the previous visitor is reused.
       // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- full load on purpose
@@ -51,9 +54,16 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
     }
   }
 
-  const onSubmit = (e: FormEvent) => {
+  // Read from the form, not from state, so text typed before the scripts loaded isn't lost.
+  const onSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    void submit({ email, password });
+    const typed = new FormData(e.currentTarget);
+    const text = (field: string) => String(typed.get(field) ?? "");
+    void submit({
+      ...(signup && { name: text("name") }),
+      email: text("email"),
+      password: text("password"),
+    });
   };
 
   return (
@@ -65,32 +75,15 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
         </Notice>
       )}
       {signup && <h2 className="text-xl font-semibold">Your account</h2>}
-      {signup && (
-        <Field
-          label="Name"
-          required
-          autoComplete="name"
-          maxLength={80}
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-        />
-      )}
-      <Field
-        label="Email"
-        type="email"
-        required
-        autoComplete="email"
-        value={email}
-        onChange={(e) => setEmail(e.target.value)}
-      />
+      {signup && <Field label="Name" name="name" required autoComplete="name" maxLength={80} />}
+      <Field label="Email" name="email" type="email" required autoComplete="email" />
       <PasswordField
         label="Password"
+        name="password"
         required
         minLength={signup ? 8 : 1}
         maxLength={128}
         autoComplete={signup ? "new-password" : "current-password"}
-        value={password}
-        onChange={(e) => setPassword(e.target.value)}
         hint={signup ? "At least 8 characters." : undefined}
       />
       {signup && (
@@ -100,7 +93,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
         </>
       )}
       {error && <Notice tone="error">{error}</Notice>}
-      <Button type="submit" disabled={busy}>
+      <Button type="submit" disabled={busy || !ready}>
         {busy ? "One moment…" : signup ? "Create account" : "Log in"}
       </Button>
       {!signup && (
@@ -110,7 +103,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
             <Button
               key={d.email}
               kind="secondary"
-              disabled={busy}
+              disabled={busy || !ready}
               className="justify-start text-left"
               onClick={() => submit({ email: d.email, password: DEMO_PASSWORD })}
             >

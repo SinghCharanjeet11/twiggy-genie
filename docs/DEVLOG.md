@@ -74,6 +74,12 @@ Issues found during the build: where each one showed up, what caused it, and wha
 - **Cause:** pictures went through Vercel's image resizer, whose free quota was used up. It answered each one with `402 OPTIMIZED_IMAGE_REQUEST_PAYMENT_REQUIRED`.
 - **Fix:** the pictures are already small WebP files, so they are now served as they are. The hero test also checks that the picture has loaded, because a broken one still counts as visible.
 
+### 12. An email typed too early was wiped
+
+- **Where:** one log-in test failed against the live site: the email box was empty and the button did nothing.
+- **Cause:** the form kept its text in React state, which starts empty. Anything typed before the scripts loaded was overwritten when they did.
+- **Fix:** the form reads what is in the boxes when it is sent, and the buttons wait for the scripts. A new browser test delays the scripts and types first.
+
 ---
 
 ## Fri 25 Dec: a fuller landing page
