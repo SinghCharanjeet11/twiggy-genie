@@ -34,6 +34,9 @@ const nextConfig: NextConfig = {
       ],
     },
   ],
+  // The pictures are already small WebP files. Vercel's resizer has a free quota, and once it
+  // is used up every picture fails with a 402.
+  images: { unoptimized: true },
   cacheComponents: true,
   partialPrefetching: true,
   reactCompiler: true,

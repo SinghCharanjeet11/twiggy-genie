@@ -68,6 +68,12 @@ Issues found during the build: where each one showed up, what caused it, and wha
 - **Fix:** the repainting is gone. Every page uses one green, with marigold for highlights.
 - **Also changed:** the landing page's bar now floats, marks the section being read and has a menu on small screens, where the section links used to be missing. Code samples wrap instead of scrolling sideways.
 
+### 11. Every picture was broken on the live site
+
+- **Where:** running the browser tests against the live site straight after deploying the redesign. Locally everything had passed.
+- **Cause:** pictures went through Vercel's image resizer, whose free quota was used up. It answered each one with `402 OPTIMIZED_IMAGE_REQUEST_PAYMENT_REQUIRED`.
+- **Fix:** the pictures are already small WebP files, so they are now served as they are. The hero test also checks that the picture has loaded, because a broken one still counts as visible.
+
 ---
 
 ## Fri 25 Dec: a fuller landing page

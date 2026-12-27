@@ -221,7 +221,10 @@ test("passing the diner a dish changes the price and suggests what to ask", asyn
   const pass = (value: string) => hero.locator(`label:has([value=${value}])`).click();
 
   await pass("gulab");
-  await expect(hero.getByRole("img", { name: /about to eat gulab jamun/ })).toBeVisible();
+  const picture = hero.getByRole("img", { name: /about to eat gulab jamun/ });
+  await expect(picture).toBeVisible();
+  // A picture that failed to load still counts as visible.
+  await expect(picture).not.toHaveJSProperty("naturalWidth", 0);
   await expect(hero.getByText("₹187")).toBeVisible();
   await expect(box).toHaveValue("something sweet, gulab jamun?");
 
