@@ -12,10 +12,13 @@ export interface CaseResult extends Score {
   turns: Turn[];
   /** Turns resent because every model was busy. Reported, not hidden. */
   model_outages: number;
+  /** Turns where the models gave out partway and code showed the cart instead. Not resent. */
+  turns_cut_off: number;
   error?: string;
 }
 
 const isOutage = (t: Turn) => /trouble thinking right now/.test(t.reply);
+const isCutOff = (t: Turn) => /I got cut off partway/.test(t.reply);
 const done = (t: Turn) => t.tools.some((x) => x.name === "place_order" && x.ok);
 const wantsYes = (t: Turn) =>
   (t.tools.some((x) => x.name === "preview_order" && x.ok) ||
@@ -54,13 +57,21 @@ export async function runCase(base: string, c: EvalCase): Promise<CaseResult> {
       else break;
     }
     if (done(last)) for (const line of c.afterOrder ?? []) await send(line);
-    return { id: c.id, text: c.text, turns, model_outages: outages, ...score(c, turns) };
+    return {
+      id: c.id,
+      text: c.text,
+      turns,
+      model_outages: outages,
+      turns_cut_off: turns.filter(isCutOff).length,
+      ...score(c, turns),
+    };
   } catch (err) {
     return {
       id: c.id,
       text: c.text,
       turns,
       model_outages: outages,
+      turns_cut_off: turns.filter(isCutOff).length,
       success: false,
       checks: {},
       violations: [],

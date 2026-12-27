@@ -80,6 +80,23 @@ Issues found during the build: where each one showed up, what caused it, and wha
 - **Cause:** the form kept its text in React state, which starts empty. Anything typed before the scripts loaded was overwritten when they did.
 - **Fix:** the form reads what is in the boxes when it is sent, and the buttons wait for the scripts. A new browser test delays the scripts and types first.
 
+### 13. A perfect score that still hid weak answers
+
+- **Where:** 30 new test requests, committed with their pass rules before the first run. All 30 passed, but reading the conversations showed four weak spots the rules didn't catch.
+- **Wrong delivery time:** a dish was offered at "22 mins" and previewed at 42. Search gave each restaurant the time of its fastest matching dish, and the model quoted it for a slower one. The model now gets one time per dish and no restaurant figure, and keeps it for later turns. An integration test covers it.
+- **Answering from general knowledge:** asked whether rasmalai is safe with a nut allergy, Genie said no without looking it up. The dataset agrees, but it was a guess. It now searches first.
+- **Calling food safe without data:** for a mushroom allergy, which Twiggy doesn't track, Genie said so but then told the user which dishes they could "safely choose". It now says it can't check and to ask the restaurant.
+- **Address mentioned too late:** asked to send food to a friend's flat, Genie prepared a preview for the saved address and only noted the difference. It now raises the address first.
+- **Checked:** the last three are prompt changes, so they lower the odds rather than guarantee anything. Each was run three more times and held.
+
+### 14. A second dish nobody asked for, and two misleading "nothing found" answers
+
+- **Where:** reading all 78 conversations after the full run, which had scored 78/78, and running 8 of the requests on the live site, where one failed.
+- **Double order:** in task 12 the models became busy after a dish had gone into the cart. Genie said "please try again", the scripted user did, and a second dish was added. The preview showed both, so the check for a yes was met. → When a turn fails after changing the cart, code now shows a preview of the cart and asks if it is complete.
+- **"Chinese" found nothing:** a model on the live site typed it as search words, which match only dish and restaurant names. → A cuisine typed as search words now counts as that cuisine, unless a dish or restaurant has that name.
+- **"No vegetarian food in Hyderabad":** Hyderabad has 194 open vegetarian dishes without tree nuts, but none under the user's ₹150. Code adds that limit to every search and didn't tell the model. → Results now state the limit used.
+- **Tests:** each has an integration test that failed before its fix.
+
 ---
 
 ## Fri 25 Dec: a fuller landing page

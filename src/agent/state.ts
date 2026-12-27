@@ -19,6 +19,8 @@ const seenDish = z.object({
   name: z.string(),
   price: z.number(),
   spice: z.number(),
+  /** This dish's own delivery time. Missing in conversations saved before it was kept. */
+  eta: z.number().optional(),
   restaurantId: z.string(),
   restaurant: z.string(),
 });

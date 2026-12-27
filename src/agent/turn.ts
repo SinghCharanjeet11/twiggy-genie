@@ -20,7 +20,7 @@ import {
   type MessageRow,
 } from "@/core/repositories/conversations";
 import { viewCart, type CartView } from "@/core/services/cart";
-import { loadCustomer, type ServiceConfig } from "@/core/services/context";
+import { loadCustomer, type Customer, type ServiceConfig } from "@/core/services/context";
 import { getUsuals } from "@/core/services/memory";
 import type { OrderView } from "@/core/services/orders";
 import type { ToolContext } from "@/core/tools/definitions";
@@ -180,6 +180,8 @@ export async function runTurn(
               language: languageOf(text),
             }),
             messages: [...toHistory(history), { role: "user", content: text }],
+            customer,
+            cartVersion: cart.version,
           });
         }
       }
@@ -279,6 +281,33 @@ async function confirmOrder(writer: Writer, ctx: ToolContext, state: Conversatio
   say(writer, `I couldn't place that order. ${placed.error.message} Nothing was ordered.`);
 }
 
+/**
+ * The models gave out after changing the cart. "Please try again" would add the same
+ * dish twice, so show what is in the cart now and let the user decide.
+ */
+async function explainCutOff(
+  writer: Writer,
+  ctx: ToolContext,
+  state: ConversationState,
+  cart: CartView,
+) {
+  if (!cart.items.length) {
+    say(
+      writer,
+      "I got cut off partway. Nothing was ordered, and your cart is empty now. What would you like?",
+    );
+    return;
+  }
+  const preview = await runVisibly(writer, ctx, state, "preview_order", {});
+  const items = cart.items.map((i) => `${i.quantity} × ${i.name}`).join(", ");
+  say(
+    writer,
+    preview.ok
+      ? `I got cut off partway, so please check this is everything: ${items}, ${inr(cart.total)}. Say yes to place it, or tell me what to change.`
+      : `I got cut off partway. Your cart has ${items}, and nothing was ordered. ${preview.error.message}`,
+  );
+}
+
 const CLAIMS_ORDERED =
   /\b(?:order (?:is|has been|was) (?:now )?(?:placed|confirmed)|(?:i have|i've|i) placed (?:the|your) order)\b/i;
 
@@ -288,7 +317,12 @@ async function answerWithModel(
   ctx: ToolContext,
   state: ConversationState,
   usage: TurnUsage,
-  prompt: { instructions: string; messages: ModelMessage[] },
+  prompt: {
+    instructions: string;
+    messages: ModelMessage[];
+    customer: Customer;
+    cartVersion: number;
+  },
 ) {
   const toolsUsed: string[] = [];
   let served: string | null = null;
@@ -346,6 +380,13 @@ async function answerWithModel(
   if (!costKnown) usage.cost_usd = null;
 
   const previewed = toolsUsed.includes("preview_order") && state.preview !== null;
+  if ((failed || !reply.trim()) && !previewed) {
+    const cart = await viewCart(ctx.db, prompt.customer, ctx.config);
+    if (cart.version !== prompt.cartVersion) {
+      await explainCutOff(writer, ctx, state, cart);
+      return;
+    }
+  }
   if (failed) {
     say(
       writer,

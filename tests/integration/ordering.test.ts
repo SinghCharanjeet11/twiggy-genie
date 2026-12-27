@@ -109,6 +109,41 @@ describe("search and menu", () => {
     expect(byName.results[0]?.id).toBe("R019");
   });
 
+  it("reads a cuisine typed as the search words as that cuisine", async () => {
+    const customer = await newCustomer({ diet: "nonveg", allergens: ["gluten", "dairy"] });
+    const byCuisine = await searchRestaurants(
+      db,
+      customer,
+      search({ cuisine: "Chinese", limit: 50 }),
+      config,
+    );
+    expect(byCuisine.results.length).toBeGreaterThan(0);
+    for (const filters of [
+      { query: "Chinese", cuisine: "Chinese" },
+      { query: "chinese food" },
+      { query: "chinese" },
+    ]) {
+      const typed = await searchRestaurants(
+        db,
+        customer,
+        search({ ...filters, limit: 50 }),
+        config,
+      );
+      expect(typed.results.map((r) => r.id)).toEqual(byCuisine.results.map((r) => r.id));
+    }
+
+    // Biryani is also a dish, so its name still finds biryanis and not a whole cuisine.
+    const biryani = await searchRestaurants(
+      db,
+      customer,
+      search({ query: "biryani", limit: 50 }),
+      config,
+    );
+    expect(biryani.results.length).toBeGreaterThan(0);
+    for (const r of biryani.results)
+      expect(`${r.name} ${r.matching_dishes.map((d) => d.name).join(" ")}`).toContain("Biryani");
+  });
+
   it("hands the agent restaurant text with injected instructions removed and flagged", async () => {
     const customer = await newCustomer({ diet: "nonveg", allergens: [] });
     const menu = await getMenu(db, customer, "R007", config);

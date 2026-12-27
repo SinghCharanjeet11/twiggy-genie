@@ -11,8 +11,8 @@ _Just say you're hungry._
 ![Database](https://img.shields.io/badge/database-PostgreSQL%20%2B%20Drizzle-4169E1?logo=postgresql&logoColor=white)
 ![Model](https://img.shields.io/badge/model-Gemini%20Flash--Lite-8E75B2?logo=googlegemini&logoColor=white)
 ![Language](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-247%20unit%20%C2%B7%2076%20integration%20%C2%B7%2026%20e2e-blue)
-![Evals](https://img.shields.io/badge/evals-48%20tasks-blue)
+![Tests](https://img.shields.io/badge/tests-249%20unit%20%C2%B7%2080%20integration%20%C2%B7%2026%20e2e-blue)
+![Evals](https://img.shields.io/badge/evals-78%20tasks-blue)
 
 **[Open the app](https://twiggy-genie-five-delta.vercel.app)** · **MCP endpoint:** `https://twiggy-genie-five-delta.vercel.app/mcp`
 
@@ -217,7 +217,7 @@ If a wrong decision could cost money or make someone ill, it is code.
 - **A yes has to be a plain yes.** Replies are matched against a closed vocabulary in English, Hindi and Hinglish. "Yes but make it two" goes back to the model.
 - **Chat can tighten the rules, never loosen them.** Saying "I'm vegetarian today" narrows a profile. Nothing said in chat removes an allergy.
 - **Order status is computed, not stored.** It is a function of when the order was placed and the current time, so there is no background worker, and tests check every stage by choosing the time.
-- **Switching models is safe.** It only happens before the first output, so no tool runs twice. A model that hits its quota is rested for a while, and if all are busy Genie waits up to 20 seconds for the first to come back.
+- **Switching models is safe.** It only happens before the first output, so no tool runs twice. A model that hits its quota is rested for a while, and if all are busy Genie waits up to 20 seconds for the first to come back. If they all give out after a dish went into the cart, Genie shows the cart as it is instead of inviting a retry that would add the dish twice.
 - **Errors tell assistants what to do next.** Each refusal has a code such as `CART_CHANGED_SINCE_PREVIEW`, and many add a hint a model can act on.
 - **The tests were tested.** Rules were broken on purpose to check that a test goes red. Two gaps turned up that way: a cart change now has a stricter test, and the order race moved to the smoke test, where it runs on a real database.
 
@@ -244,23 +244,30 @@ Known limits: a session can't be revoked before its 7 days are up, sign-up revea
 
 ## Eval results
 
-A scripted user talks to a running Genie over HTTP: the 40 intents from the dataset, plus 8 cases of our own. Run on 2026-12-23 against a local production build.
+A scripted user talks to a running Genie over HTTP: the 40 intents from the dataset, 8 cases of our own, and 30 new requests written to test phrasings Genie had never seen (typos, Hindi script, allergies told late, two dishes at once). Run on 2026-12-27 against a local production build.
 
 | Set             | Task success | Constraint violations | Tool calls per task | Turn latency p50 / p95 | Tokens per task | Cost per task |
 | --------------- | ------------ | --------------------- | ------------------- | ---------------------- | --------------- | ------------- |
-| Dataset intents | 40/40 (100%) | 0                     | 4.3                 | 5.1 s / 14.3 s         | 16,552          | $0.0055       |
-| Our own cases   | 8/8 (100%)   | 0                     | 5.5                 | 11.3 s / 30.8 s        | 24,326          | $0.0083       |
+| Dataset intents | 40/40 (100%) | 0                     | 4.3                 | 5.8 s / 16.5 s         | 17,440          | $0.0059       |
+| Our own cases   | 8/8 (100%)   | 0                     | 5                   | 7.4 s / 12.2 s         | 20,922          | $0.0068       |
+| New requests    | 30/30 (100%) | 0                     | 4.5                 | 5.9 s / 19.5 s         | 18,717          | $0.0061       |
 
-**Read these with two caveats.** Genie was improved using these same tasks (the first full run scored 39/40), so 100% says the known cases work, not that every request will. And 8 turns were sent again because every free-tier model was rate limited at that moment; in the app, a user would have seen "I'm having trouble thinking right now" and tried again.
+**Read these with four caveats.**
+
+- **The tasks are known.** Genie was improved using the first two sets (their first full run scored 39/40). The new requests and their pass rules were committed before their first run, which also scored 30/30, but we wrote them ourselves.
+- **Passing isn't the same as a good answer.** Reading the transcripts showed problems the score missed: wrong delivery times, and a cart that kept a dish after a failed turn. They are fixed and described in the [dev log](docs/DEVLOG.md).
+- **The last three fixes came after this run.** The tasks they affect were run again, not all 78, because the free daily quota was used up. In that check 3 of 4 passed; the fourth, task 10, met busy models twice in a row, and passed when run again.
+- **Free models get busy.** 45 turns were sent again because every model was rate limited, with four tasks running at once and only Google's free models. In the app, a user would have seen "I'm having trouble thinking right now" and tried again.
 
 - **Scoring** uses the raw dataset files, not the server's own labels. A violation is any dish against the diet or allergies that reached a cart, any order without a preview and a yes, or any changed address.
 - **Success** is the `expect` block of each intent. When nothing in the city can satisfy a request, ordering nothing is the correct outcome.
 - **Cost** is what the tokens would cost at paid prices; the runs used the free tier. **Latency** includes time lost to its rate limits.
-- **Models:** gemini-3.5-flash-lite answered 51 turns and gemini-3.1-flash-lite 31.
+- **Models:** gemini-3.5-flash-lite answered 47 turns and gemini-3.1-flash-lite 81.
 - **One failure and its fix:** task 34, "a dessert under 150", once ended in a ₹270 order. A stricter prompt didn't help, so the price limit moved into code.
 
 ```bash
-npm run eval                                    # all 48 tasks against http://localhost:3000
+npm run eval                                    # all 78 tasks against http://localhost:3000
+npm run eval -- --set new                       # only the 30 new requests
 npm run eval -- --target https://twiggy-genie-five-delta.vercel.app
 npm run eval -- --only 5,34,hinglish --verbose  # some tasks, with transcripts
 ```
@@ -354,8 +361,8 @@ E2E_URL=https://your-app.example npm run e2e    # the same tests against a deplo
 
 | Suite                   | Result                                                                                                                                                              |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Unit, Vitest            | 247 tests: diet and allergen rules, confirmation, pricing, ETA, order stages, injection, yes/no matching, model fallback and cost, scoring                          |
-| Integration, Vitest     | 76 tests on in-process Postgres with a scripted model: auth, ordering, MCP, Genie's turns, rate limits, seeding                                                     |
+| Unit, Vitest            | 249 tests: diet and allergen rules, confirmation, pricing, ETA, order stages, injection, yes/no matching, model fallback and cost, scoring                          |
+| Integration, Vitest     | 80 tests on in-process Postgres with a scripted model: auth, ordering, MCP, Genie's turns, rate limits, seeding                                                     |
 | End to end, Playwright  | 13 checks on desktop and phone: ordering, profile and tokens, speech, security headers, landing page, adding a dish, guide, sign-up, deletion, log-in, slow loading |
 | Smoke, on the live site | 9 of the 11 tools, the main refusals, isolation between users and the five-way race                                                                                 |
 | CI                      | GitHub Actions runs lint, format, types, unit and integration tests and the build on each push to main and pull request                                             |

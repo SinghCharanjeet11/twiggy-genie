@@ -104,11 +104,22 @@ function normaliseCuisine(input: string): string {
   return found;
 }
 
+/** "Chinese" or "chinese food" typed as search words names a cuisine, not a dish. */
+function cuisineNamedIn(query: string | undefined): string | undefined {
+  const words = query
+    ?.trim()
+    .toLowerCase()
+    .replace(/\s+(?:food|dishes|cuisine)$/, "");
+  return CUISINES.find((c) => c.toLowerCase() === words);
+}
+
 export interface SearchResult {
   city: string;
   applied: {
     diet: Customer["constraints"]["diet"];
     avoid_allergens: Allergen[];
+    /** The limit really used, which can be lower than the one the model asked for. */
+    max_price?: number;
   };
   results: Array<
     RestaurantView & {
@@ -134,7 +145,7 @@ export async function searchRestaurants(
   filters: SearchFilters,
   config: ServiceConfig,
 ): Promise<SearchResult> {
-  const cuisine = filters.cuisine ? normaliseCuisine(filters.cuisine) : undefined;
+  let cuisine = filters.cuisine ? normaliseCuisine(filters.cuisine) : undefined;
   const { restaurants, dishes } = await catalogRepo.loadCityCatalog(
     db,
     customer.city,
@@ -142,6 +153,16 @@ export async function searchRestaurants(
   );
   const byId = new Map(restaurants.map((r) => [r.id, r]));
   const now = config.now();
+  const nameMatches = (d: catalogRepo.ScoredDish) =>
+    d.dishScore >= DISH_MATCH || d.restaurantScore >= RESTAURANT_MATCH;
+
+  // Only when no dish or restaurant goes by that name: "biryani" still means biryanis.
+  let matchNames = Boolean(filters.query);
+  const named = cuisineNamedIn(filters.query);
+  if (named && (!cuisine || cuisine === named) && !dishes.some(nameMatches)) {
+    cuisine = named;
+    matchNames = false;
+  }
 
   const hiddenReasons: Record<string, number> = {};
   let hiddenCount = 0;
@@ -154,8 +175,7 @@ export async function searchRestaurants(
     if (filters.minRating !== undefined && r.rating < filters.minRating) continue;
     if (!filters.includeClosed && !acceptsOrders(r, { enforceHours: config.enforceOpenHours, now }))
       continue;
-    if (filters.query && dish.dishScore < DISH_MATCH && dish.restaurantScore < RESTAURANT_MATCH)
-      continue;
+    if (matchNames && !nameMatches(dish)) continue;
     if (filters.maxPrice !== undefined && dish.price > filters.maxPrice) continue;
     if (filters.spiceMin !== undefined && dish.spiceLevel < filters.spiceMin) continue;
     if (filters.spiceMax !== undefined && dish.spiceLevel > filters.spiceMax) continue;
@@ -201,6 +221,7 @@ export async function searchRestaurants(
     applied: {
       diet: customer.constraints.diet,
       avoid_allergens: [...customer.constraints.allergens],
+      ...(filters.maxPrice !== undefined ? { max_price: filters.maxPrice } : {}),
     },
     results: page.map(({ r, list, eta }) => ({
       ...restaurantView(r, customer, config),

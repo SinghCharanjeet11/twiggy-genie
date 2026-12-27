@@ -1,7 +1,7 @@
 /**
  * Runs Genie end to end against a running server and scores every task.
  *
- *   npm run eval                                        # the 40 intents our own cases and the new requests
+ *   npm run eval                                        # the 40 intents, our own cases and the new requests
  *   npm run eval -- --target https://your-app.vercel.app
  *   npm run eval -- --set new                           # only the 30 new requests
  *   npm run eval -- --only 1,5,hinglish --verbose
@@ -62,6 +62,7 @@ function summarise(results: CaseResult[]) {
     /** Null if any turn ran on a model whose price we don't know. */
     avg_cost_usd_per_task: costs.includes(null) ? null : +(sum(costs as number[]) / n).toFixed(5),
     model_outages: sum(results.map((r) => r.model_outages)),
+    turns_cut_off: sum(results.map((r) => r.turns_cut_off)),
     turns_by_model: models,
   };
 }
@@ -79,7 +80,7 @@ function markdown(groups: Array<[string, CaseResult[]]>, all: Summary): string {
       Object.entries(all.turns_by_model)
         .map(([m, n]) => `${m} ${n}`)
         .join(", ") || "none"
-    }. Turns resent because every model was busy: ${all.model_outages}.`,
+    }. Turns resent because every model was busy: ${all.model_outages}. Turns cut off partway: ${all.turns_cut_off}.`,
     "",
     "| Set | Task success | Constraint violations | Tool calls per task | Turn latency p50 / p95 | Tokens per task | Cost per task |",
     "| --- | --- | --- | --- | --- | --- | --- |",

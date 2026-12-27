@@ -72,10 +72,20 @@ export const profileOutput = z.object({
 
 export const searchOutput = z.object({
   city: z.string(),
-  applied: z.object({ diet: z.enum(DIETS), avoid_allergens: z.array(allergen) }),
+  applied: z.object({
+    diet: z.enum(DIETS),
+    avoid_allergens: z.array(allergen),
+    max_price: z
+      .number()
+      .optional()
+      .describe("The price limit used. No results means nothing at this price, not nothing at all"),
+  }),
   results: z.array(
     restaurant.extend({
-      eta_minutes: z.number().int(),
+      eta_minutes: z
+        .number()
+        .int()
+        .describe("The fastest matching dish. Quote each dish's own eta_minutes instead"),
       matching_dishes: z.array(dish).describe("Up to 5 best matches, all safe for this user"),
       matching_dish_count: z.number().int(),
     }),

@@ -36,9 +36,9 @@ const usage = {
 
 type Call = { call: string; input: object };
 /** One model response: text, one tool call, or several calls at once. */
-type Step = { text: string } | Call | Call[];
+type Step = { text: string } | { fail: true } | Call | Call[];
 
-function step(s: Step): LanguageModelV4StreamPart[] {
+function step(s: Exclude<Step, { fail: true }>): LanguageModelV4StreamPart[] {
   if ("text" in s) {
     return [
       { type: "text-start", id: "t" },
@@ -63,7 +63,9 @@ function scripted(steps: Step[]) {
   return new MockLanguageModelV4({
     modelId: "scripted",
     doStream: async () => {
-      const parts = step(steps[i++] ?? { text: "(script ended)" });
+      const next = steps[i++] ?? { text: "(script ended)" };
+      if ("fail" in next) throw new Error("503");
+      const parts = step(next);
       return {
         stream: new ReadableStream<LanguageModelV4StreamPart>({
           start(c) {
@@ -236,9 +238,14 @@ describe("guardrails", () => {
         .map((d) => d.price);
 
     await c.send("a snack under 200", [{ text: "Sweet or savoury?" }]);
-    const kept = prices((await c.send("you choose", search)).outputs[0]);
+    const second = await c.send("you choose", search);
+    const kept = prices(second.outputs[0]);
     expect(kept.length).toBeGreaterThan(0);
     expect(Math.max(...kept)).toBeLessThanOrEqual(200);
+    // The model asked for 900. It has to know what was really searched.
+    expect(JSON.stringify(second.model.doStreamCalls[1]!.prompt)).toMatch(
+      /applied[^}]*max_price\W+200/,
+    );
 
     const lifted = prices((await c.send("any price is fine", search)).outputs[0]);
     expect(Math.max(...lifted)).toBeGreaterThan(200);
@@ -275,6 +282,39 @@ describe("guardrails", () => {
     expect(seen).not.toContain("cnf_");
     expect(seen).toContain("hidden_for_your_safety");
     expect(seen).not.toContain("Kung Pao Chicken");
+  });
+
+  it("gives the model one delivery time per dish, never the restaurant's fastest", async () => {
+    const { send } = await chat({ diet: "veg", allergens: [], city: "Delhi" });
+    const first = await send("paneer butter masala", [
+      { call: "search_restaurants", input: { query: "paneer butter masala", limit: 5 } },
+      { text: "Here you go." },
+    ]);
+    const { results } = (
+      first.outputs[0] as unknown as {
+        data: {
+          results: Array<{
+            eta_minutes: number;
+            matching_dishes: Array<{ id: string; eta_minutes: number }>;
+          }>;
+        };
+      }
+    ).data;
+    // The case that misled the model: a dish slower than the time shown for its restaurant.
+    const slower = results.flatMap((r) =>
+      r.matching_dishes.filter((d) => d.eta_minutes > r.eta_minutes),
+    );
+    expect(slower.length).toBeGreaterThan(0);
+
+    const seenByModel = JSON.stringify(first.model.doStreamCalls[1]!.prompt);
+    const dishCount = results.flatMap((r) => r.matching_dishes).length;
+    expect(seenByModel.match(/(?<!max_)eta_minutes/g)).toHaveLength(dishCount);
+
+    const second = await send("the first one", [{ text: "Sure." }]);
+    const dish = results[0]!.matching_dishes[0]!;
+    expect(JSON.stringify(second.model.doStreamCalls[0]!.prompt)).toMatch(
+      new RegExp(`${dish.id} [^\\n]*, ${dish.eta_minutes} min, spice`),
+    );
   });
 
   it("refuses another user's conversation", async () => {
@@ -323,6 +363,36 @@ describe("when every model is down", () => {
       .from(messages)
       .where(eq(messages.conversationId, c.conversationId));
     expect(saved.map((m) => m.role).sort()).toEqual(["assistant", "user"]);
+  });
+
+  it("shows what it had already added when the models fail partway", async () => {
+    const c = await chat({ diet: "nonveg", allergens: [], city: "Bengaluru" });
+    const cut = await c.send("veg hakka noodles", [
+      { call: "add_to_cart", input: { dish_id: "D0451", quantity: 1 } },
+      { fail: true },
+    ]);
+    expect(cut.tools).toEqual(["add_to_cart", "preview_order"]);
+    expect(cut.reply).toContain("cut off");
+    expect(cut.reply).not.toContain("trouble thinking");
+
+    const placed = await c.send("yes");
+    expect(placed.tools).toEqual(["place_order"]);
+    const [order] = await db.select().from(orders).where(eq(orders.userId, c.userId));
+    expect(order?.total).toBe(286);
+  });
+
+  it("says so when it failed after emptying the cart", async () => {
+    const c = await chat({ diet: "nonveg", allergens: [], city: "Bengaluru" });
+    await c.send("veg hakka noodles", [
+      { call: "add_to_cart", input: { dish_id: "D0451", quantity: 1 } },
+      { text: "Added." },
+    ]);
+    const cut = await c.send("something else instead", [
+      { call: "clear_cart", input: {} },
+      { fail: true },
+    ]);
+    expect(cut.tools).toEqual(["clear_cart"]);
+    expect(cut.reply).toContain("cart is empty");
   });
 });
 

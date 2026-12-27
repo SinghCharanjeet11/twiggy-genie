@@ -74,7 +74,7 @@ export function applyToolResult(
 }
 
 function seen(
-  d: { id: string; name: string; price: number; spice_level: number },
+  d: { id: string; name: string; price: number; spice_level: number; eta_minutes: number },
   r: { id: string; name: string },
 ): SeenDish {
   return {
@@ -82,6 +82,7 @@ function seen(
     name: d.name,
     price: d.price,
     spice: d.spice_level,
+    eta: d.eta_minutes,
     restaurantId: r.id,
     restaurant: r.name,
   };
@@ -89,11 +90,24 @@ function seen(
 
 /**
  * What the model reads back. Smaller than what the browser gets: no confirmation id
- * (it has no use for one) and no dishes it isn't allowed to offer.
+ * (it has no use for one), no dishes it isn't allowed to offer, and one delivery time
+ * per dish.
  */
 export function forModel(name: string, output: GenieToolOutput): unknown {
   if (!output.ok) return { error: output.error };
   switch (name) {
+    case "search_restaurants": {
+      const { results, ...rest } = output.data as SearchResult;
+      return {
+        ...rest,
+        // The restaurant's own figure is its fastest matching dish, and a model quotes it
+        // for slower ones. Each dish carries the time that applies to it.
+        results: results.map(({ eta_minutes: _eta, matching_dishes, ...r }) => ({
+          ...r,
+          matching_dishes: matching_dishes.map(({ prep_minutes: _p, ...d }) => d),
+        })),
+      };
+    }
     case "get_menu": {
       const { restaurant, dishes } = output.data as MenuResult;
       const allowed = dishes.filter((d) => d.allowed_for_you);
